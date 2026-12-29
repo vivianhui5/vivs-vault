@@ -63,6 +63,16 @@ export function Sankey({ flow, height = 440 }: { flow: CashFlow; height?: number
     if (e.par > 0) links.push({ from: 'parents', to: `c:${id}`, value: e.par, color: '#E58BB5' });
   }
 
+  // A line must never point at a box that wasn't drawn. Refunds can push a period's total
+  // spending to zero or below while single categories are still positive, so make sure the
+  // Spending / Parents boxes exist whenever a line leaves them, sized to what flows out.
+  const ids = new Set(nodes.map((n) => n.id));
+  for (const [id, label, color] of [['spend', 'Spending', '#C9B6F0'], ['parents', 'Parents', '#E58BB5']] as const) {
+    const out = links.filter((l) => l.from === id).reduce((s, l) => s + l.value, 0);
+    if (out > 0 && !ids.has(id)) { nodes.push({ id, label, value: out, col: 2, color }); ids.add(id); }
+  }
+  const drawn = links.filter((l) => ids.has(l.from) && ids.has(l.to) && l.value > 0);
+
   // Layout: one shared scale so heights compare across columns.
   const colTotals = [0, 1, 2, 3].map((c) => nodes.filter((n) => n.col === c).reduce((s, n) => s + n.value, 0));
   const colCounts = [0, 1, 2, 3].map((c) => nodes.filter((n) => n.col === c).length);
@@ -82,7 +92,7 @@ export function Sankey({ flow, height = 440 }: { flow: CashFlow; height?: number
     }
   }
 
-  const paths = links.map((l, i) => {
+  const paths = drawn.map((l, i) => {
     const a = pos.get(l.from)!;
     const b = pos.get(l.to)!;
     const t = l.value * k;

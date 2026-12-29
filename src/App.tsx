@@ -16,6 +16,7 @@ import { Budgets } from './pages/Budgets';
 import { Buckets } from './pages/Buckets';
 import { Rules } from './pages/Rules';
 import { Accounts, PlaidOAuthReturn } from './pages/Accounts';
+import { PageBoundary } from './components/PageBoundary';
 import { NetWorth } from './pages/NetWorth';
 import { Savings } from './pages/Savings';
 
@@ -107,7 +108,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           ))}
           <SideFoot onSignOut={onSignOut} />
         </nav>
-        <main className="main">{window.location.pathname === '/plaid-oauth' ? <PlaidOAuthReturn /> : <Page path={path} q={q} />}</main>
+        <main className="main"><PageBoundary key={path}>{window.location.pathname === '/plaid-oauth' ? <PlaidOAuthReturn /> : <Page path={path} q={q} />}</PageBoundary></main>
       </div>
     </TxDrawerProvider>
   );

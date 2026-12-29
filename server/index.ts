@@ -228,7 +228,13 @@ app.onError((err, c) => {
 /* ---------- the built app (production) ---------- */
 
 if (env.prod) {
-  app.use('/assets/*', async (c, next) => { await next(); c.header('Cache-Control', 'public, max-age=31536000, immutable'); });
+  // Built files have content hashes in their names, so they can be cached forever.
+  // A missing one is a real 404: answering with the page instead would blank the app.
+  app.use('/assets/*', async (c, next) => { await next(); if (c.res.status === 200) c.header('Cache-Control', 'public, max-age=31536000, immutable'); });
+  app.use('/assets/*', serveStatic({ root: './dist' }));
+  app.get('/assets/*', (c) => c.text('Not found', 404));
+  // The page itself must always be re-checked, so a new deploy is picked up right away.
+  app.use('*', async (c, next) => { await next(); if (c.res.headers.get('content-type')?.includes('text/html')) c.header('Cache-Control', 'no-cache'); });
   app.use('/*', serveStatic({ root: './dist' }));
   app.get('*', serveStatic({ path: './dist/index.html' }));
 }
