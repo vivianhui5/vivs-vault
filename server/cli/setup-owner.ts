@@ -34,8 +34,8 @@ console.log(existing
 
 let pw = '';
 for (;;) {
-  pw = await ask('New password (at least 14 characters; a long passphrase is best): ', true);
-  if (pw.length < 14) { console.log('Too short.'); continue; }
+  pw = await ask('New password (at least 8 characters): ', true);
+  if (pw.length < 8) { console.log('Use at least 8 characters.'); continue; }
   if (/^(.)\1+$/.test(pw) || /^(password|123456)/i.test(pw)) { console.log('Too easy to guess.'); continue; }
   const again = await ask('Type it again: ', true);
   if (again !== pw) { console.log('They didn’t match.'); continue; }

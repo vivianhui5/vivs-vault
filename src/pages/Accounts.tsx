@@ -17,6 +17,50 @@ const GROUPS: { type: AccountType; label: string }[] = [
   { type: 'investment', label: 'Investments' },
 ];
 
+/*
+ * Banks that use OAuth (BofA, Capital One, Schwab...) can send you to their own site to sign in.
+ * On a phone that replaces this page, so the Link session is parked here and picked back up
+ * on /plaid-oauth. The link token can only open Link for this app; it's cleared once used.
+ */
+const PENDING = 'vivs-vault:plaid-pending';
+type Pending = { token: string; itemId?: string; at: number };
+const savePending = (p: Pending) => localStorage.setItem(PENDING, JSON.stringify(p));
+const clearPending = () => localStorage.removeItem(PENDING);
+function readPending(): Pending | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING) ?? 'null') as Pending | null;
+    return p && Date.now() - p.at < 30 * 60 * 1000 ? p : null; // link tokens expire; don't resume stale ones
+  } catch { return null; }
+}
+
+/** Shown at /plaid-oauth when a bank sends you back: finishes linking, then returns to Accounts. */
+export function PlaidOAuthReturn() {
+  const { remote } = useVault();
+  const [pending] = useState(readPending);
+  const [msg, setMsg] = useState('Finishing your bank connection…');
+  const home = () => { clearPending(); window.location.replace('/#/accounts'); };
+
+  const onSuccess = useCallback(async (publicToken: string | null) => {
+    try {
+      if (!pending?.itemId && publicToken) await exchangeToken(publicToken);
+      if (pending?.itemId) await remote?.sync();
+    } catch (e) { setMsg((e as Error).message); return; }
+    home();
+  }, [pending, remote]);
+
+  const { open, ready } = usePlaidLink({
+    token: pending?.token ?? null,
+    receivedRedirectUri: window.location.href,
+    onSuccess,
+    onExit: home,
+  });
+  useEffect(() => { if (ready) open(); }, [ready, open]);
+  const nothing = !pending || !remote;
+  useEffect(() => { if (nothing) { const t = setTimeout(home, 1200); return () => clearTimeout(t); } }, [nothing]);
+
+  return <div className="b-empty"><p className="muted">{nothing ? 'Nothing to finish here.' : msg}</p></div>;
+}
+
 /** Opens Plaid Link. With itemId it re-authenticates that bank instead of adding one. */
 function PlaidButton({ remote, itemId, label, className, kind = 'bank' }: { remote: Remote; itemId?: string; label: string; className?: string; kind?: 'bank' | 'investments' }) {
   const [token, setToken] = useState<string | null>(null);
@@ -29,16 +73,20 @@ function PlaidButton({ remote, itemId, label, className, kind = 'bank' }: { remo
       if (!itemId && publicToken) await exchangeToken(publicToken);
       await (itemId ? remote.sync() : remote.refresh());
     } catch (e) { setErr((e as Error).message); }
-    finally { setBusy(false); setToken(null); }
+    finally { setBusy(false); setToken(null); clearPending(); }
   }, [itemId, remote]);
 
-  const { open, ready } = usePlaidLink({ token, onSuccess, onExit: () => setToken(null) });
+  const { open, ready } = usePlaidLink({ token, onSuccess, onExit: () => { setToken(null); clearPending(); } });
   useEffect(() => { if (token && ready) open(); }, [token, ready, open]);
 
   const start = async () => {
     setErr(null);
     setBusy(true);
-    try { setToken((await linkToken(itemId, kind)).linkToken); }
+    try {
+      const t = (await linkToken(itemId, kind)).linkToken;
+      savePending({ token: t, itemId, at: Date.now() });
+      setToken(t);
+    }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };

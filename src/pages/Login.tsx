@@ -48,8 +48,8 @@ export function Login({ auth, onDone }: { auth: AuthState; onDone: () => void })
         {enrolling && (
           <label className="field">
             <span>Setup code from the terminal</span>
-            <input className="num code-in" autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX" maxLength={14}
-              value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required />
+            <input className="num code-in" autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX" maxLength={24}
+              value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))} required />
           </label>
         )}
         {error && <p className="login-error" role="alert">{error}</p>}

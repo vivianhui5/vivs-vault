@@ -211,8 +211,17 @@ app.route('/api', api);
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 
 app.onError((err, c) => {
-  // Log the details here; send nothing revealing back.
-  console.error(err);
+  // Plaid (axios) errors carry the request config, including the Plaid secret in its headers,
+  // so never log them whole. Keep only Plaid's own code and message, which are safe to show.
+  const plaid = (err as { response?: { data?: { error_code?: string; error_message?: string } } }).response?.data;
+  if (plaid?.error_code) {
+    console.error(`Plaid error ${plaid.error_code}: ${plaid.error_message ?? ''}`);
+    const hint = plaid.error_code === 'INVALID_API_KEYS'
+      ? ` Check that PLAID_SECRET is the ${env.plaid.env} secret (PLAID_ENV=${env.plaid.env}), then restart the server.`
+      : '';
+    return c.json({ error: `Plaid: ${plaid.error_message ?? plaid.error_code}.${hint}` }, 502);
+  }
+  console.error(err instanceof Error ? err.stack ?? err.message : 'Unknown error');
   return c.json({ error: 'Something went wrong.' }, 500);
 });
 

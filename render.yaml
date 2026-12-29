@@ -25,3 +25,5 @@ services:
         sync: false
       - key: PLAID_SECRET
         sync: false
+      - key: PLAID_REDIRECT_URI
+        sync: false

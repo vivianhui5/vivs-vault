@@ -30,6 +30,7 @@ export async function linkToken(db: Db, itemId?: string, kind: LinkKind = 'bank'
     client_name: 'Viv’s Vault',
     country_codes: [CountryCode.Us],
     language: 'en',
+    ...(env.plaid.redirectUri ? { redirect_uri: env.plaid.redirectUri } : {}),
   };
   if (itemId) {
     // Update mode: re-authenticate an existing bank login.

@@ -37,7 +37,9 @@ and a pre-commit check blocks it.
 
 1. Sign up at dashboard.plaid.com.
 2. Under **Developers → Keys**, copy your `client_id` and secret.
-3. Request **Production** access so you can link your real banks. Until it's approved, use the Sandbox secret with `PLAID_ENV=sandbox` to try the app with test banks.
+3. Fill in the dashboard's **Company profile** and **Application profile**. OAuth banks such as
+   Bank of America, Capital One and Schwab won't connect until those are done, and some take a few days to approve.
+4. Request **Production** access so you can link your real banks. Until it's approved, use the Sandbox secret with `PLAID_ENV=sandbox` to try the app with test banks.
 
 The app only ever asks Plaid for Transactions and Investments. Both are read-only: they can't move money or place trades.
 
@@ -56,6 +58,10 @@ Save the output in your password manager. If you lose it, you have to re-link yo
    - `DATABASE_URL`: the Neon connection string
    - `ENCRYPTION_KEY`: the key from step 4
    - `PLAID_CLIENT_ID` and `PLAID_SECRET`
+   - `PLAID_REDIRECT_URI`: your `APP_ORIGIN` + `/plaid-oauth`, e.g. `https://vivs-vault.onrender.com/plaid-oauth`.
+     In the Plaid dashboard, add this exact address under **Developers → API → Allowed redirect URIs**.
+     It lets banks that use their own sign-in page (Bank of America, Capital One, Schwab) send you back
+     to the app, which you need when linking from a phone.
    - (`PLAID_ENV` is preset to `production`. Change it to `sandbox` while you're on Sandbox keys.)
 3. Deploy. If the final address differs from what you put in `APP_ORIGIN`, fix it under **Environment** and redeploy.
 
@@ -73,7 +79,7 @@ Open `.env` and paste in `DATABASE_URL` and `ENCRYPTION_KEY`. Git ignores this f
 ```bash
 npm run owner:setup
 ```
-Pick a password (14+ characters) and note the one-time setup code it prints.
+Pick a password (8+ characters) and note the one-time setup code it prints.
 Within 30 minutes, open your Render link, choose **Set up Face ID**, and enter the password and the code.
 
 ## 7. Use it on your other devices
