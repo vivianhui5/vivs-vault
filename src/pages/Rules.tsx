@@ -114,7 +114,7 @@ function RuleEditor({ rule, onClose, onApplied }: { rule: Rule; onClose: () => v
             {(Object.keys(ACTION_LABEL) as ActionType[]).map((t) => <option key={t} value={t}>{ACTION_LABEL[t]}</option>)}
           </select>
           {a.type === 'setCategory' ? (
-            <CategoryPicker categories={data.categories} value={a.value || null} onChange={(id) => setAct(i, { value: id ?? '' })} allowNone={false} />
+            <CategoryPicker categories={data.categories} value={a.value || null} onChange={(id) => setAct(i, { value: id ?? '' })} allowNone={false} newKind="expense" />
           ) : a.type === 'split' ? (
             <span className="row"><input className="num narrow" type="number" min={2} value={a.value ?? '2'} onChange={(e) => setAct(i, { value: e.target.value })} /><span className="muted">people</span></span>
           ) : ACTION_HAS_VALUE[a.type] ? (

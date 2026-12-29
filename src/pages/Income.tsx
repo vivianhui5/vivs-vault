@@ -35,7 +35,11 @@ function Overview() {
   const total = sum(by.map((b) => b.total));
   const monthTotal = sum(incomeRows(data, monthRange(now)).map((t) => t.amount));
   const yearTotal = sum(incomeRows(data, yearRange(now)).map((t) => t.amount));
-  const cats = data.categories.filter((c) => c.kind === 'income');
+  // Every income category, with what it brought in; biggest first, empty ones last.
+  const sources = data.categories
+    .filter((c) => c.kind === 'income')
+    .map((cat) => ({ cat, got: by.find((b) => b.cat.id === cat.id)?.total ?? 0 }))
+    .sort((a, b) => b.got - a.got);
   const est = estimateYear(data, now);
   const [edit, setEdit] = useState<Category | null>(null);
   const close = useCallback(() => setEdit(null), []);
@@ -48,27 +52,38 @@ function Overview() {
         <Stat label="Avg / month" value={money(yearTotal / (now.getMonth() + 1))} />
         <Stat label={`Est. taxes · ${now.getFullYear()}`} value={money(est.total)} sub={`${pct(est.gross ? est.total / est.gross : 0)} of est. gross`} />
       </div>
-      <div className="grid2">
-        <Section title="Where it came from" right={<Segmented value={span} onChange={setSpan} options={[{ value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />}>
-          {total > 0
-            ? <StackedBar total={total} segs={by.map((b) => ({ key: b.cat.id, label: b.cat.name, value: b.total, color: b.cat.color, icon: b.cat.icon ?? '' }))} />
-            : <p className="muted">No income yet this {span}.</p>}
-        </Section>
-        <Section title="Income categories" right={<button className="btn ghost small" onClick={() => setEdit(blankCategory(newId('cat'), 'income'))}>New</button>}>
-          <table className="plain">
-            <tbody>
-              {cats.map((c) => (
-                <tr key={c.id}>
-                  <td><CatIcon icon={c.icon} color={c.color} />{c.name}{c.paycheck && <span className="muted small"> · paycheck</span>}</td>
-                  <td className="num right">{c.amount ? money(c.amount) : '—'}</td>
-                  <td className="muted">{c.amount ? PERIOD_SHORT[c.period] : 'varies'}</td>
-                  <td className="tx-edit"><MoreButton label={`Edit ${c.name}`} onClick={() => setEdit(c)} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
-      </div>
+      <Section
+        title="Income sources"
+        right={
+          <div className="head-actions">
+            <Segmented value={span} onChange={setSpan} options={[{ value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />
+            <button className="btn ghost small" onClick={() => setEdit(blankCategory(newId('cat'), 'income'))}>New</button>
+          </div>
+        }
+      >
+        <table className="plain income-src">
+          <thead>
+            <tr><th>Source</th><th className="num right">This {span}</th><th className="right">Share</th><th className="right">Expected</th><th /></tr>
+          </thead>
+          <tbody>
+            {sources.map(({ cat: c, got }) => (
+              <tr key={c.id} className={got > 0 ? '' : 'muted'}>
+                <td>
+                  <CatIcon icon={c.icon} color={c.color} />{c.name}{c.paycheck && <span className="muted small"> · paycheck</span>}
+                  {total > 0 && got > 0 && <div className="src-bar"><span style={{ width: `${(got / total) * 100}%`, background: c.color }} /></div>}
+                </td>
+                <td className="num right">{money(got)}</td>
+                <td className="num right">{total > 0 ? (got > 0 && got / total < 0.01 ? '<1%' : pct(got / total)) : '—'}</td>
+                <td className="num right muted">{c.amount ? `${money(c.amount)} ${PERIOD_SHORT[c.period]}` : 'varies'}</td>
+                <td className="tx-edit"><MoreButton label={`Edit ${c.name}`} onClick={() => setEdit(c)} /></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><td>Total</td><td className="num right">{money(total)}</td><td className="num right">{total > 0 ? '100%' : '—'}</td><td /><td /></tr>
+          </tfoot>
+        </table>
+      </Section>
       <Section title="Deposits">
         <TxTable rows={rows.slice(0, 60)} />
       </Section>
@@ -125,7 +140,7 @@ function Taxes() {
             </label>
             <div className="field">
               <span>Paychecks counted</span>
-              <div className="muted small">{payCats.length ? payCats.map((c) => c.name).join(', ') : 'None yet'} · change on Overview → Income categories</div>
+              <div className="muted small">{payCats.length ? payCats.map((c) => c.name).join(', ') : 'None yet'} · change on Overview → Income sources</div>
             </div>
           </div>
           <p className="muted small tax-note">

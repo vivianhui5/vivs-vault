@@ -63,7 +63,7 @@ export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: (
 
       <div className="field">
         <span>Category</span>
-        <CategoryPicker categories={data.categories} value={d.categoryId} onChange={(id) => set({ categoryId: id })} />
+        <CategoryPicker categories={data.categories} value={d.categoryId} onChange={(id) => set({ categoryId: id })} newKind={tx.amount > 0 ? 'income' : 'expense'} />
       </div>
 
       {out && (

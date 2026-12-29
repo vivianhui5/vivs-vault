@@ -181,6 +181,9 @@ h4 { margin: 6px 0 -4px; }
 .cpick-group { padding: 8px 10px 3px; }
 .cpick-item { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 5px 10px; cursor: pointer; text-align: left; }
 .cpick-item:hover, .cpick-item.on { background: var(--accent-soft); }
+.cpick-new { border-top: 1px dashed var(--line-strong); margin-top: 4px; padding-top: 8px; color: var(--ink-soft, inherit); font-weight: 600; }
+.cpick-add { display: flex; gap: 6px; padding: 6px 8px; border-top: 1px dashed var(--line-strong); margin-top: 4px; }
+.cpick-add input { flex: 1; min-width: 0; }
 .swatch { width: 12px; height: 12px; border: 1px solid; flex: none; }
 .filter-cat { width: 200px; }
 .toolbar select { width: auto; flex: none; max-width: 190px; }
@@ -330,3 +333,11 @@ tr.b-open .tx { margin-bottom: 6px; }
   .subs .sub-card, .subs .b-period, .subs .sub-date { display: none; }
   .subs .b-name { white-space: normal; }
 }
+
+/* Income sources: one list with amount, share and a thin bar */
+.income-src th { font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #8a8394); text-align: left; padding-bottom: 6px; }
+.income-src th.right, .income-src td.right { text-align: right; }
+.income-src tfoot td { border-top: 1px solid var(--ink); font-weight: 600; padding-top: 8px; }
+.src-bar { height: 4px; margin: 5px 0 0 30px; background: var(--line, #eee); max-width: 260px; }
+.src-bar span { display: block; height: 100%; }
+@media (max-width: 640px) { .income-src th:nth-child(4), .income-src td:nth-child(4) { display: none; } }

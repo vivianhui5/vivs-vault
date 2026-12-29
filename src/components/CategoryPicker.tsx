@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { DynamicIcon, iconNames } from 'lucide-react/dynamic';
 import type { IconName } from 'lucide-react/dynamic';
-import type { Category } from '../types';
+import type { Category, CategoryKind } from '../types';
 import { PALETTE } from '../data/seed';
+import { newId, useVault } from '../store';
 import { CatIcon } from './CatIcon';
 
 function useClickAway(open: boolean, close: () => void) {
@@ -18,13 +20,27 @@ function useClickAway(open: boolean, close: () => void) {
   return ref;
 }
 
-/** Dropdown of categories with their icon, grouped. */
-export function CategoryPicker({ categories, value, onChange, allowNone = true }: { categories: Category[]; value: string | null; onChange: (id: string | null) => void; allowNone?: boolean }) {
+/** Dropdown of categories with their icon, grouped. Pass `newKind` to allow adding a category right from the menu. */
+export function CategoryPicker({ categories, value, onChange, allowNone = true, newKind }: { categories: Category[]; value: string | null; onChange: (id: string | null) => void; allowNone?: boolean; newKind?: CategoryKind }) {
+  const { dispatch } = useVault();
   const [open, setOpen] = useState(false);
-  const ref = useClickAway(open, () => setOpen(false));
+  const [draft, setDraft] = useState<string | null>(null);
+  const close = () => { setOpen(false); setDraft(null); };
+  const ref = useClickAway(open, close);
   const cur = categories.find((c) => c.id === value);
   const groups = [...new Set(categories.map((c) => c.group))];
-  const pick = (id: string | null) => { onChange(id); setOpen(false); };
+  const pick = (id: string | null) => { onChange(id); close(); };
+  const create = () => {
+    const name = draft?.trim();
+    if (!name || !newKind) return;
+    const same = categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    if (same) return pick(same.id);
+    const used = new Set(categories.map((c) => c.color.toUpperCase()));
+    const color = PALETTE.find((c) => !used.has(c.toUpperCase())) ?? PALETTE[categories.length % PALETTE.length];
+    const cat: Category = { id: newId('cat'), name, kind: newKind, group: newKind === 'income' ? 'Income' : newKind === 'saving' ? 'Savings' : 'Other', color, icon: 'sparkles', amount: null, period: 'monthly', rollover: false, isBucket: false };
+    dispatch({ type: 'saveCategory', cat });
+    pick(cat.id);
+  };
   return (
     <div className="cpick" ref={ref}>
       <button type="button" className="cpick-btn" onClick={() => setOpen(!open)}>
@@ -48,6 +64,16 @@ export function CategoryPicker({ categories, value, onChange, allowNone = true }
                 </button>
               ))}
             </div>
+          ))}
+          {newKind && (draft === null ? (
+            <button type="button" className="cpick-item cpick-new" onClick={() => setDraft('')}>
+              <Plus size={16} /> New category
+            </button>
+          ) : (
+            <form className="cpick-add" onSubmit={(e) => { e.preventDefault(); create(); }}>
+              <input autoFocus placeholder="Category name" value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setDraft(null); } }} />
+              <button type="submit" className="btn small primary" disabled={!draft.trim()}>Add</button>
+            </form>
           ))}
         </div>
       )}

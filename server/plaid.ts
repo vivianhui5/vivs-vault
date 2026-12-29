@@ -118,8 +118,17 @@ function guessCategory(p: PlaidTx, cats: Category[]): string | null {
   return has('other');
 }
 
+/** Zelle and Venmo are payments to other people, not moves between your own accounts. */
+const P2P = /\b(zelle|venmo)\b/i;
+function isP2P(p: PlaidTx) {
+  const names = [p.original_description, p.name, p.merchant_name, ...(p.counterparties ?? []).map((c) => c.name)];
+  return names.some((n) => !!n && P2P.test(n));
+}
+
 function isTransfer(p: PlaidTx) {
   const primary = p.personal_finance_category?.primary ?? '';
+  // Money you send with Zelle or Venmo counts as spending; money coming in stays out of spending either way.
+  if (p.amount > 0 && isP2P(p)) return false;
   return primary === 'TRANSFER_IN' || primary === 'TRANSFER_OUT' || primary === 'LOAN_PAYMENTS';
 }
 

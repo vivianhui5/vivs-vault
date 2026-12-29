@@ -9,7 +9,7 @@ const COLS = [130, 340, 560, 750];
 const NODE_W = 10;
 const GAP = 14;
 
-/** Cash-flow Sankey: income sources → income → saving / spending / left over → categories. */
+/** Cash-flow Sankey: income sources → income (and parents, beside it) → saving / spending / left over → categories. */
 export function Sankey({ flow, height = 440 }: { flow: CashFlow; height?: number }) {
   const nodes: Node[] = [];
   const links: Link[] = [];
@@ -30,8 +30,10 @@ export function Sankey({ flow, height = 440 }: { flow: CashFlow; height?: number
     nodes.push({ id: 'saving', label: 'Investments', value: saving, col: 2, color: '#86CFB3' });
     links.push({ from: 'income', to: 'saving', value: saving, color: '#86CFB3' });
   }
-  if (flow.totalSpend > 0) {
-    nodes.push({ id: 'spend', label: 'Spending', value: flow.totalSpend, col: 2, color: '#C9B6F0' });
+  // Parents are a money source like income, so they sit in the income column and feed Spending.
+  const spendNode: Node = { id: 'spend', label: 'Spending', value: 0, col: 2, color: '#C9B6F0' };
+  if (flow.totalSpend > 0 || flow.totalParents > 0) {
+    nodes.push(spendNode);
     if (spendFromIncome > 0) links.push({ from: 'income', to: 'spend', value: spendFromIncome, color: '#C9B6F0' });
   }
   if (leftOver > 0) {
@@ -39,7 +41,8 @@ export function Sankey({ flow, height = 440 }: { flow: CashFlow; height?: number
     links.push({ from: 'income', to: 'left', value: leftOver, color: '#F7E3A1' });
   }
   if (flow.totalParents > 0) {
-    nodes.push({ id: 'parents', label: 'Parents', value: flow.totalParents, col: 2, color: '#E58BB5' });
+    nodes.push({ id: 'parents', label: 'Parents', value: flow.totalParents, col: 1, color: '#E58BB5' });
+    links.push({ from: 'parents', to: 'spend', value: flow.totalParents, color: '#E58BB5' });
   }
 
   // Categories: own + parents' spending merged, top 8 then "Everything else".
@@ -59,18 +62,17 @@ export function Sankey({ flow, height = 440 }: { flow: CashFlow; height?: number
   for (const [id, e] of shown) {
     const own = Math.max(0, e.own);
     nodes.push({ id: `c:${id}`, label: e.label, value: own + e.par, col: 3, color: e.color });
-    if (own > 0) links.push({ from: 'spend', to: `c:${id}`, value: own, color: e.color });
-    if (e.par > 0) links.push({ from: 'parents', to: `c:${id}`, value: e.par, color: '#E58BB5' });
+    if (own + e.par > 0) links.push({ from: 'spend', to: `c:${id}`, value: own + e.par, color: e.color });
   }
+  // Spending is your own plus your parents'; big enough for everything flowing in and out of it.
+  const flows = (dir: 'from' | 'to') => links.filter((l) => l[dir] === 'spend').reduce((s, l) => s + l.value, 0);
+  spendNode.value = Math.max(flow.totalSpend + flow.totalParents, flows('from'), flows('to'));
 
   // A line must never point at a box that wasn't drawn. Refunds can push a period's total
   // spending to zero or below while single categories are still positive, so make sure the
-  // Spending / Parents boxes exist whenever a line leaves them, sized to what flows out.
+  // Spending box exists whenever a line leaves it.
   const ids = new Set(nodes.map((n) => n.id));
-  for (const [id, label, color] of [['spend', 'Spending', '#C9B6F0'], ['parents', 'Parents', '#E58BB5']] as const) {
-    const out = links.filter((l) => l.from === id).reduce((s, l) => s + l.value, 0);
-    if (out > 0 && !ids.has(id)) { nodes.push({ id, label, value: out, col: 2, color }); ids.add(id); }
-  }
+  if (!ids.has('spend') && flows('from') > 0) { nodes.push(spendNode); ids.add('spend'); }
   const drawn = links.filter((l) => ids.has(l.from) && ids.has(l.to) && l.value > 0);
 
   // Layout: one shared scale so heights compare across columns.
