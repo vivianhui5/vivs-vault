@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CatIcon } from '../components/CatIcon';
 import { useVault } from '../store';
+import { useIncludeParents } from '../hooks/useIncludeParents';
 import { today, PERIOD_SHORT, daysLeft, monthName } from '../logic/dates';
 import { bucketProgress, budgetProgress, cashFlow, monthRange, yearRange } from '../logic/selectors';
 import { money, pct } from '../logic/format';
@@ -11,7 +12,7 @@ import { TxTable } from '../components/TxTable';
 export function Dashboard() {
   const { data } = useVault();
   const [span, setSpan] = useState<'month' | 'year'>('month');
-  const [withParents, setWithParents] = useState(false);
+  const [withParents, setWithParents] = useIncludeParents();
   const now = today();
   const range = span === 'month' ? monthRange(now) : yearRange(now);
   const flow = cashFlow(data, range, withParents);
@@ -25,7 +26,7 @@ export function Dashboard() {
       <PageHead title={label} right={<Segmented value={span} onChange={setSpan} options={[{ value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />} />
       <div className="stats">
         <Stat label="Take-home" value={money(flow.totalIncome)} sub={flow.taxes > 0 ? `~${money(flow.taxes)} est. taxes` : undefined} />
-        <Stat label="Spent" value={money(flow.totalSpend)} sub={withParents ? `+ ${money(flow.totalParents)} parents` : undefined} />
+        <Stat label="Spent" value={money(flow.totalSpend + flow.totalParents)} sub={withParents ? `incl. ${money(flow.totalParents)} parents` : 'parents not included'} />
         <Stat label="Invested" value={money(flow.saving)} />
         <Stat label="Left over" value={money(flow.leftOver)} tone={flow.leftOver < 0 ? 'neg' : 'pos'} />
       </div>

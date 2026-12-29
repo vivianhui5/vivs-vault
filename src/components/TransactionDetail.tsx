@@ -134,7 +134,16 @@ export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: (
         </div>
       </div>
 
-      <a className="btn ghost" href={`#/rules?from=${tx.id}`}>Create rule from this</a>
+      <button
+        className="btn ghost"
+        onClick={() => {
+          // Keep what you just changed, so the new rule starts from it.
+          if (dirty) dispatch({ type: 'updateTx', id: tx.id, patch });
+          location.hash = `#/rules?from=${tx.id}`;
+        }}
+      >
+        {dirty ? 'Save & create rule from this' : 'Create rule from this'}
+      </button>
 
       <div className="detail-foot">
         <button className="btn ghost" onClick={onClose}>Cancel</button>

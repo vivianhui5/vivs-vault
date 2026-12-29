@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CatIcon } from '../components/CatIcon';
 import { useVault } from '../store';
+import { useIncludeParents } from '../hooks/useIncludeParents';
 import { monthName, today } from '../logic/dates';
 import { byCategory, isParent, monthRange, spendOf, spendingRows, sum, yearRange } from '../logic/selectors';
 import { money, pct } from '../logic/format';
@@ -11,7 +12,7 @@ import { TxTable } from '../components/TxTable';
 export function Spending() {
   const { data } = useVault();
   const [span, setSpan] = useState<'month' | 'year'>('month');
-  const [withParents, setWithParents] = useState(true);
+  const [withParents, setWithParents] = useIncludeParents();
   const [view, setView] = useState<'pie' | 'bars'>('pie');
   const now = today();
   const range = span === 'month' ? monthRange(now) : yearRange(now);
