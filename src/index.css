@@ -182,8 +182,10 @@ h4 { margin: 6px 0 -4px; }
 .cpick-item { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 5px 10px; cursor: pointer; text-align: left; }
 .cpick-item:hover, .cpick-item.on { background: var(--accent-soft); }
 .cpick-new { border-top: 1px dashed var(--line-strong); margin-top: 4px; padding-top: 8px; color: var(--ink-soft, inherit); font-weight: 600; }
-.cpick-add { display: flex; gap: 6px; padding: 6px 8px; border-top: 1px dashed var(--line-strong); margin-top: 4px; }
-.cpick-add input { flex: 1; min-width: 0; }
+.cpick-search { position: sticky; top: -4px; background: var(--paper); padding: 4px 8px 6px; margin-top: -4px; border-bottom: 1px solid var(--line); z-index: 1; }
+.cpick-search input { width: 100%; }
+.cpick-item.hi { background: var(--accent-soft); outline: 1px solid var(--accent); outline-offset: -1px; }
+.cpick-empty { padding: 8px 10px; }
 .swatch { width: 12px; height: 12px; border: 1px solid; flex: none; }
 .filter-cat { width: 200px; }
 .toolbar select { width: auto; flex: none; max-width: 190px; }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { DynamicIcon, iconNames } from 'lucide-react/dynamic';
 import type { IconName } from 'lucide-react/dynamic';
@@ -20,18 +21,30 @@ function useClickAway(open: boolean, close: () => void) {
   return ref;
 }
 
-/** Dropdown of categories with their icon, grouped. Pass `newKind` to allow adding a category right from the menu. */
+/** Searchable dropdown of categories with their icon, grouped. Pass `newKind` to allow adding a category right from the menu. */
 export function CategoryPicker({ categories, value, onChange, allowNone = true, newKind }: { categories: Category[]; value: string | null; onChange: (id: string | null) => void; allowNone?: boolean; newKind?: CategoryKind }) {
   const { dispatch } = useVault();
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
-  const close = () => { setOpen(false); setDraft(null); };
+  const [query, setQuery] = useState('');
+  const [hi, setHi] = useState(0);
+  const close = () => { setOpen(false); setQuery(''); setHi(0); };
   const ref = useClickAway(open, close);
   const cur = categories.find((c) => c.id === value);
-  const groups = [...new Set(categories.map((c) => c.group))];
   const pick = (id: string | null) => { onChange(id); close(); };
-  const create = () => {
-    const name = draft?.trim();
+
+  const q = query.trim().toLowerCase();
+  const shown = q ? categories.filter((c) => c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)) : categories;
+  const noneShown = allowNone && (!q || 'uncategorized'.includes(q));
+  const exact = categories.some((c) => c.name.toLowerCase() === q);
+  const canCreate = !!newKind && !!q && !exact;
+  // Keyboard order: Uncategorized, then categories in group order, then "Create".
+  const groups = [...new Set(shown.map((c) => c.group))];
+  const ordered = groups.flatMap((g) => shown.filter((c) => c.group === g));
+  const options: (string | null | '__create')[] = [...(noneShown ? [null] : []), ...ordered.map((c) => c.id), ...(canCreate ? ['__create' as const] : [])];
+  const active = options[Math.min(hi, options.length - 1)];
+
+  const create = (raw: string) => {
+    const name = raw.trim().slice(0, 40);
     if (!name || !newKind) return;
     const same = categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
     if (same) return pick(same.id);
@@ -41,40 +54,62 @@ export function CategoryPicker({ categories, value, onChange, allowNone = true, 
     dispatch({ type: 'saveCategory', cat });
     pick(cat.id);
   };
+  const choose = (o: string | null | '__create' | undefined) => {
+    if (o === undefined) return;
+    if (o === '__create') create(query);
+    else pick(o);
+  };
+  const onKey = (e: ReactKeyboardEvent) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => Math.min(h + 1, options.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+    else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
+  };
+  const cls = (o: string | null | '__create', on = false) => `cpick-item ${on ? 'on' : ''} ${o === active && (q || hi > 0) ? 'hi' : ''}`;
+
   return (
     <div className="cpick" ref={ref}>
-      <button type="button" className="cpick-btn" onClick={() => setOpen(!open)}>
+      <button type="button" className="cpick-btn" onClick={() => (open ? close() : setOpen(true))}>
         {cur && cur.color !== 'transparent' ? <CatIcon icon={cur.icon} color={cur.color} size={20} /> : <span className="swatch" style={{ borderColor: 'var(--line-strong)' }} />}
         <span>{cur?.name ?? 'Uncategorized'}</span>
         <span className="caret">▾</span>
       </button>
       {open && (
         <div className="cpick-menu">
-          {allowNone && (
-            <button type="button" className="cpick-item" onClick={() => pick(null)}>
+          <div className="cpick-search">
+            <input
+              autoFocus
+              placeholder={newKind ? 'Search or add a category' : 'Search categories'}
+              value={query}
+              maxLength={40}
+              onChange={(e) => { setQuery(e.target.value); setHi(0); }}
+              onKeyDown={onKey}
+              aria-label="Search categories"
+            />
+          </div>
+          {noneShown && (
+            <button type="button" className={cls(null, value === null)} onClick={() => pick(null)}>
               <span className="swatch" style={{ borderColor: 'var(--line-strong)' }} /> Uncategorized
             </button>
           )}
           {groups.map((g) => (
             <div key={g}>
               <div className="cpick-group">{g}</div>
-              {categories.filter((c) => c.group === g).map((c) => (
-                <button type="button" key={c.id} className={`cpick-item ${c.id === value ? 'on' : ''}`} onClick={() => pick(c.id)}>
+              {shown.filter((c) => c.group === g).map((c) => (
+                <button type="button" key={c.id} className={cls(c.id, c.id === value)} onClick={() => pick(c.id)}>
                   {c.color === 'transparent' ? <span className="swatch" style={{ borderColor: 'var(--line-strong)' }} /> : <CatIcon icon={c.icon} color={c.color} size={20} />} {c.name}
                 </button>
               ))}
             </div>
           ))}
-          {newKind && (draft === null ? (
-            <button type="button" className="cpick-item cpick-new" onClick={() => setDraft('')}>
-              <Plus size={16} /> New category
+          {!options.length && <div className="muted small cpick-empty">No categories match.</div>}
+          {canCreate && (
+            <button type="button" className={`${cls('__create')} cpick-new`} onClick={() => create(query)}>
+              <Plus size={16} /> Create “{query.trim()}”
             </button>
-          ) : (
-            <form className="cpick-add" onSubmit={(e) => { e.preventDefault(); create(); }}>
-              <input autoFocus placeholder="Category name" value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setDraft(null); } }} />
-              <button type="submit" className="btn small primary" disabled={!draft.trim()}>Add</button>
-            </form>
-          ))}
+          )}
+          {newKind && !q && (
+            <div className="muted small cpick-empty">Type a name to add a new category.</div>
+          )}
         </div>
       )}
     </div>
