@@ -1,0 +1,155 @@
+import { useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { VaultProvider, useVault } from './store';
+import type { Initial } from './store';
+import { fetchVault, loadDemo, logout, session } from './api';
+import type { AuthState } from './api';
+
+const SIGNED_OUT: AuthState = { setupComplete: true, needsPasskey: false, enrollOpen: false };
+import { Login } from './pages/Login';
+import { TxDrawerProvider } from './components/TxDrawer';
+import { Dashboard } from './pages/Dashboard';
+import { Transactions } from './pages/Transactions';
+import { Income } from './pages/Income';
+import { Spending } from './pages/Spending';
+import { Budgets } from './pages/Budgets';
+import { Buckets } from './pages/Buckets';
+import { Rules } from './pages/Rules';
+import { Accounts } from './pages/Accounts';
+import { NetWorth } from './pages/NetWorth';
+import { Savings } from './pages/Savings';
+
+const NAV = [
+  ['', 'Dashboard'],
+  ['transactions', 'Transactions'],
+  ['income', 'Income'],
+  ['spending', 'Spending'],
+  ['savings', 'Savings'],
+  ['budgets', 'Budgets'],
+  ['buckets', 'Buckets'],
+  ['net-worth', 'Net worth'],
+  ['rules', 'Rules'],
+  ['accounts', 'Accounts'],
+] as const;
+
+function useHash(): [string, URLSearchParams] {
+  const read = () => window.location.hash.replace(/^#\/?/, '');
+  const [h, setH] = useState(read);
+  useEffect(() => {
+    const on = () => { setH(read()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const [path, query = ''] = h.split('?');
+  return [path, new URLSearchParams(query)];
+}
+
+function Page({ path, q }: { path: string; q: URLSearchParams }) {
+  switch (path) {
+    case 'transactions': return <Transactions />;
+    case 'income': return <Income />;
+    case 'spending': return <Spending />;
+    case 'savings': return <Savings />;
+    case 'budgets': return <Budgets />;
+    case 'buckets': return <Buckets />;
+    case 'rules': return <Rules key={q.get('from') ?? ''} from={q.get('from') ?? undefined} />;
+    case 'accounts': return <Accounts />;
+    case 'net-worth': return <NetWorth />;
+    default: return <Dashboard />;
+  }
+}
+
+function ago(iso: string | null): string {
+  if (!iso) return 'never';
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
+}
+
+function SideFoot({ onSignOut }: { onSignOut: () => void }) {
+  const { remote } = useVault();
+  if (!remote) {
+    return (
+      <div className="side-foot">
+        <div className="muted">Demo · sample data in this browser</div>
+        <button className="btn ghost small sync-btn" disabled title="Start the server to connect banks">
+          <RefreshCw size={13} strokeWidth={1.8} /> Sync now
+        </button>
+      </div>
+    );
+  }
+  const last = remote.items.map((i) => i.last_synced_at).filter(Boolean).sort().at(-1) ?? null;
+  const trouble = remote.items.some((i) => i.status !== 'ok');
+  return (
+    <div className="side-foot">
+      {remote.saveError && <div className="neg">Couldn’t save: {remote.saveError}</div>}
+      <div className={trouble ? 'neg' : 'muted'}>{remote.items.length ? (trouble ? 'A bank needs attention' : `Synced ${ago(last)}`) : 'No banks linked yet'}</div>
+      <button className="btn ghost small sync-btn" onClick={() => remote.sync().catch(() => {})}
+        disabled={!remote.plaidConfigured || !remote.items.length || remote.syncing}>
+        <RefreshCw size={13} strokeWidth={1.8} className={remote.syncing ? 'spin' : ''} /> {remote.syncing ? 'Syncing…' : 'Sync now'}
+      </button>
+      <button className="linkish small" onClick={onSignOut}>Lock</button>
+    </div>
+  );
+}
+
+function Shell({ onSignOut }: { onSignOut: () => void }) {
+  const [path, q] = useHash();
+  return (
+    <TxDrawerProvider>
+      <div className="shell">
+        <nav className="side">
+          <a className="logo" href="#/"><span className="logo-mark" />Viv’s Vault</a>
+          {NAV.map(([p, label]) => (
+            <a key={p} href={`#/${p}`} className={path === p ? 'on' : ''}>{label}</a>
+          ))}
+          <SideFoot onSignOut={onSignOut} />
+        </nav>
+        <main className="main"><Page path={path} q={q} /></main>
+      </div>
+    </TxDrawerProvider>
+  );
+}
+
+type Boot =
+  | { s: 'loading' }
+  | { s: 'error'; message: string }
+  | { s: 'login'; auth: AuthState }
+  | { s: 'ready'; mode: 'demo' | 'remote'; initial: Initial };
+
+export default function App() {
+  const [boot, setBoot] = useState<Boot>({ s: 'loading' });
+
+  const start = async () => {
+    try {
+      const ses = await session();
+      if (ses.mode === 'demo') return setBoot({ s: 'ready', mode: 'demo', initial: { data: loadDemo() } });
+      if (!ses.authenticated) return setBoot({ s: 'login', auth: ses });
+      const v = await fetchVault();
+      setBoot({ s: 'ready', mode: 'remote', initial: v });
+    } catch {
+      setBoot({ s: 'error', message: 'Can’t reach the server.' });
+    }
+  };
+
+  useEffect(() => {
+    start();
+    // Any request that finds the session gone sends you back to the lock screen.
+    const onOut = () => setBoot({ s: 'login', auth: SIGNED_OUT });
+    window.addEventListener('vault:signed-out', onOut);
+    return () => window.removeEventListener('vault:signed-out', onOut);
+  }, []);
+
+  const signOut = async () => { await logout(); setBoot({ s: 'login', auth: SIGNED_OUT }); };
+
+  if (boot.s === 'loading') return <div className="login-wrap"><span className="logo-mark pulse" /></div>;
+  if (boot.s === 'error') return <div className="login-wrap"><p className="muted">{boot.message}</p></div>;
+  if (boot.s === 'login') return <Login auth={boot.auth} onDone={start} />;
+  return (
+    <VaultProvider initial={boot.initial} mode={boot.mode}>
+      <Shell onSignOut={signOut} />
+    </VaultProvider>
+  );
+}

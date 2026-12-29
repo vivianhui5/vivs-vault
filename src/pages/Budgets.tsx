@@ -1,0 +1,79 @@
+import { Fragment, useCallback, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { CatIcon } from '../components/CatIcon';
+import type { Category } from '../types';
+import { newId, useVault } from '../store';
+import { daysLeft, PERIOD_SHORT, shortDate, today, addDays, iso } from '../logic/dates';
+import { budgetProgress, budgetRows, sum } from '../logic/selectors';
+import { money } from '../logic/format';
+import { Bar, PageHead, Section, Stat } from '../components/ui';
+import { blankCategory } from '../components/CategoryEditor';
+import { CategoryDrawer, MoreButton } from '../components/CategoryDrawer';
+import { TxTable } from '../components/TxTable';
+import { monthRange } from '../logic/selectors';
+
+export function Budgets() {
+  const { data } = useVault();
+  const [edit, setEdit] = useState<Category | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const close = useCallback(() => setEdit(null), []);
+  const now = today();
+  const spend = data.categories.filter((c) => c.kind === 'expense' && !c.isBucket);
+  const groups = [...new Set(spend.map((c) => c.group))];
+  const progress = spend.filter((c) => c.amount).map((c) => budgetProgress(data, c, now));
+  const monthly = (c: Category) => (c.amount ?? 0) * ({ weekly: 52 / 12, biweekly: 26 / 12, monthly: 1, yearly: 1 / 12 })[c.period];
+  const over = progress.filter((p) => p.pct > 1).length;
+
+  return (
+    <>
+      <PageHead title="Budgets" right={<button className="btn" onClick={() => setEdit(blankCategory(newId('cat'), 'expense'))}>New category</button>} />
+      <div className="stats">
+        <Stat label="Budgeted / month" value={money(sum(spend.map(monthly)))} />
+        <Stat label="Categories" value={String(spend.length)} />
+        <Stat label="Over budget" value={String(over)} tone={over ? 'neg' : undefined} />
+      </div>
+      {groups.map((g) => (
+        <Section key={g} title={g}>
+          <table className="plain budgets">
+            <tbody>
+              {spend.filter((c) => c.group === g).map((c) => {
+                const p = c.amount ? budgetProgress(data, c, now) : null;
+                const isOpen = open === c.id;
+                // This period's transactions when there's a budget, otherwise this month's.
+                const rows = isOpen ? budgetRows(data, c.id, p ? p.window : monthRange(now)) : [];
+                return (
+                  <Fragment key={c.id}>
+                    <tr className={`click ${isOpen ? 'sel' : ''}`} onClick={() => setOpen(isOpen ? null : c.id)} aria-expanded={isOpen}>
+                      <td className="b-name">
+                        <ChevronRight size={14} className={`b-chev ${isOpen ? 'open' : ''}`} aria-hidden="true" />
+                        <CatIcon icon={c.icon} color={c.color} />{c.name}
+                      </td>
+                      <td className="b-period muted">{c.amount ? PERIOD_SHORT[c.period] : 'no budget'}{c.rollover ? ' · rolls over' : ''}</td>
+                      <td className="b-bar">{p && <Bar pct={p.pct} color={c.color} />}</td>
+                      <td className="num right">{p ? <>{money(p.spent)} <span className="muted">/ {money(p.limit)}</span></> : ''}</td>
+                      <td className={`num right b-left ${p && p.left < 0 ? 'neg' : 'muted'}`}>{p ? (p.left < 0 ? `${money(-p.left)} over` : `${money(p.left)} left`) : ''}</td>
+                      <td className="muted small right b-days">{p ? <span title={`${shortDate(iso(p.window[0]))} – ${shortDate(iso(addDays(p.window[1], -1)))}`}>{daysLeft(p.window, now)}d left</span> : ''}</td>
+                      <td className="tx-edit"><MoreButton label={`Edit ${c.name}`} onClick={() => setEdit(c)} /></td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="b-open">
+                        <td colSpan={7}>
+                          {rows.length
+                            ? <TxTable rows={rows} compact />
+                            : <p className="muted small b-empty">Nothing in {c.name} {p ? 'this period' : 'this month'} yet.</p>}
+                          <a className="more small" href="#/transactions">All transactions</a>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </Section>
+      ))}
+      <p className="muted small lede">Income categories live on Income, and investments on Savings.</p>
+      <CategoryDrawer cat={edit} onClose={close} />
+    </>
+  );
+}

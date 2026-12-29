@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses the commit if a staged file looks like a secret (.env, keys, Plaid tokens, database URLs).
+exec node scripts/check-secrets.mjs

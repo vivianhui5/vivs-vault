@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { usePlaidLink } from 'react-plaid-link';
+import type { AccountType } from '../types';
+import { useVault } from '../store';
+import type { Remote } from '../store';
+import { addPasskey, exchangeToken, linkToken, listPasskeys, logoutEverywhere, removeItem, removePasskey } from '../api';
+import type { Passkey } from '../api';
+import { money2, money } from '../logic/format';
+import { PageHead, Section, Stat, Chip } from '../components/ui';
+import { sum } from '../logic/selectors';
+
+const GROUPS: { type: AccountType; label: string }[] = [
+  { type: 'checking', label: 'Cash' },
+  { type: 'savings', label: 'Savings' },
+  { type: 'credit', label: 'Credit cards' },
+  { type: 'investment', label: 'Investments' },
+];
+
+/** Opens Plaid Link. With itemId it re-authenticates that bank instead of adding one. */
+function PlaidButton({ remote, itemId, label, className, kind = 'bank' }: { remote: Remote; itemId?: string; label: string; className?: string; kind?: 'bank' | 'investments' }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const onSuccess = useCallback(async (publicToken: string | null) => {
+    setBusy(true);
+    try {
+      if (!itemId && publicToken) await exchangeToken(publicToken);
+      await (itemId ? remote.sync() : remote.refresh());
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); setToken(null); }
+  }, [itemId, remote]);
+
+  const { open, ready } = usePlaidLink({ token, onSuccess, onExit: () => setToken(null) });
+  useEffect(() => { if (token && ready) open(); }, [token, ready, open]);
+
+  const start = async () => {
+    setErr(null);
+    setBusy(true);
+    try { setToken((await linkToken(itemId, kind)).linkToken); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <button className={className ?? 'btn'} onClick={start} disabled={busy || !remote.plaidConfigured}
+        title={remote.plaidConfigured ? undefined : 'Add Plaid keys to the server first'}>{busy ? 'Working…' : label}</button>
+      {err && <span className="neg small">{err}</span>}
+    </>
+  );
+}
+
+export function Accounts() {
+  const { data, dispatch, remote } = useVault();
+  const own = data.accounts.filter((a) => !a.isParent);
+  const assets = sum(own.filter((a) => a.balance > 0).map((a) => a.balance));
+  const debts = sum(own.filter((a) => a.balance < 0).map((a) => -a.balance));
+  const lastSeen = (id: string) => data.transactions.find((t) => t.accountId === id)?.date;
+
+  return (
+    <>
+      <PageHead title="Accounts" right={remote
+        ? <span className="head-actions">
+            <PlaidButton remote={remote} kind="investments" label="Connect investments" className="btn ghost" />
+            <PlaidButton remote={remote} label="Connect a bank" />
+          </span>
+        : <button className="btn" disabled title="Start the server to connect banks">Connect a bank</button>} />
+      <div className="stats">
+        <Stat label="Net worth" value={money(assets - debts)} />
+        <Stat label="Assets" value={money(assets)} />
+        <Stat label="Card balances" value={money(debts)} />
+      </div>
+
+      {remote && remote.items.length > 0 && (
+        <Section title="Bank connections" right={remote.plaidEnv === 'sandbox' ? <Chip tone="muted">Plaid sandbox · test banks</Chip> : undefined}>
+          <table className="plain accts">
+            <tbody>
+              {remote.items.map((it) => (
+                <tr key={it.item_id}>
+                  <td>{it.institution_name}</td>
+                  <td className={it.status === 'ok' ? 'muted small' : 'neg small'}>
+                    {it.status === 'ok' ? (it.last_synced_at ? `synced ${new Date(it.last_synced_at).toLocaleString()}` : 'not synced yet')
+                      : it.status === 'reauth' ? 'needs you to sign in again' : `error: ${it.error ?? 'unknown'}`}
+                  </td>
+                  <td className="right nowrap">
+                    {it.status === 'reauth' && <PlaidButton remote={remote} itemId={it.item_id} label="Fix" className="btn small" />}{' '}
+                    <button className="btn ghost small danger" onClick={async () => {
+                      if (!confirm(`Disconnect ${it.institution_name}? Its accounts and transactions will be deleted from Viv’s Vault.`)) return;
+                      await removeItem(it.item_id);
+                      await remote.refresh();
+                    }}>Disconnect</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
+
+      {GROUPS.map((g) => {
+        const accts = data.accounts.filter((a) => a.type === g.type);
+        if (!accts.length) return null;
+        return (
+          <Section key={g.type} title={g.label} right={<span className="num muted">{money2(sum(accts.filter((a) => !a.isParent).map((a) => a.balance)))}</span>}>
+            <table className="plain accts">
+              <tbody>
+                {accts.map((a) => (
+                  <tr key={a.id}>
+                    <td><span className="acct-mark" style={{ background: a.color }} />{a.institution}</td>
+                    <td>{a.name} <span className="muted num">··{a.mask}</span> {a.isParent && <Chip tone="accent">Parents · not in budgets</Chip>}</td>
+                    <td className="muted small">
+                      {g.type === 'credit' && (
+                        <label className="parent-toggle">
+                          <input type="checkbox" checked={!!a.isParent} onChange={(e) => dispatch({ type: 'updateAccount', id: a.id, patch: { isParent: e.target.checked || undefined } })} />
+                          Parents’ card
+                        </label>
+                      )}
+                      {g.type !== 'credit' && lastSeen(a.id) ? `last activity ${lastSeen(a.id)}` : ''}
+                    </td>
+                    <td className="right" style={{ width: 36 }}>
+                      <button className="icon" disabled={!remote || remote.syncing || !remote.items.length} onClick={() => remote?.sync()}
+                        title={remote ? 'Sync now' : 'Start the server to connect banks'} aria-label={`Sync ${a.institution} ${a.name}`}>
+                        <RefreshCw size={14} strokeWidth={1.8} className={remote?.syncing ? 'spin' : ''} />
+                      </button>
+                    </td>
+                    <td className={`num right ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Section>
+        );
+      })}
+
+      {remote && !data.accounts.length && (
+        <p className="muted lede">
+          {remote.plaidConfigured
+            ? 'No banks yet. Use Connect a bank for Bank of America, Capital One, Marcus and Schwab (Schwab brings its brokerage and IRA balances along). Use Connect investments for a 401(k) site that only holds retirement accounts.'
+            : 'No banks yet. Add your Plaid keys to the server’s environment, restart it, then use Connect a bank.'}
+        </p>
+      )}
+      {remote && <Passkeys />}
+      {!remote && (
+        <>
+          <p className="muted small lede">Demo mode: sample data in this browser. Run the server to sign in and connect real banks.</p>
+          <button className="btn ghost danger" onClick={() => confirm('Replace everything with fresh sample data?') && dispatch({ type: 'reset' })}>Reset sample data</button>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Sign-in devices. Passkeys sync through iCloud Keychain, so one made on your Mac usually works on your iPhone too. */
+function Passkeys() {
+  const [keys, setKeys] = useState<Passkey[] | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { listPasskeys().then(setKeys).catch((e) => setMsg((e as Error).message)); }, []);
+  useEffect(load, [load]);
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setMsg(null);
+    try { await fn(); load(); } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  };
+  const when = (d: string | null) => (d ? new Date(d).toLocaleDateString() : 'never');
+
+  return (
+    <Section title="Sign-in" right={<button className="btn" disabled={busy} onClick={() => run(addPasskey)}>Add this device</button>}>
+      <table className="plain accts">
+        <tbody>
+          {(keys ?? []).map((k) => (
+            <tr key={k.id}>
+              <td>{k.label ?? 'Passkey'}{k.backed_up && <span className="muted small"> · synced</span>}</td>
+              <td className="muted small">added {when(k.created_at)} · last used {when(k.last_used_at)}</td>
+              <td className="right">
+                <button className="btn ghost danger" disabled={busy || (keys?.length ?? 0) <= 1}
+                  title={(keys?.length ?? 0) <= 1 ? 'You need at least one passkey' : undefined}
+                  onClick={() => confirm(`Remove the passkey "${k.label ?? 'Passkey'}"? That device won’t be able to sign in.`) && run(() => removePasskey(k.id))}>
+                  Remove
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {msg && <p className="login-error" role="alert">{msg}</p>}
+      <p className="muted small">
+        Passkeys need your password too. Lost a device? Remove it here, or run <code>npm run owner:setup</code> to start over.{' '}
+        <button className="linkish" disabled={busy} onClick={() => confirm('Sign out on every device, including this one?') && run(logoutEverywhere)}>Sign out everywhere</button>
+      </p>
+    </Section>
+  );
+}
