@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Account, Category, Rule, Transaction, VaultData } from './types';
+import type { Account, Category, Rule, Transaction, VaultData, Prefs } from './types';
 import { fetchVault, resetDemo, saveDemo, saveRemote, syncAll } from './api';
 import type { PlaidItem } from './api';
 import { applyRules } from './logic/rules';
 
 type Action =
   | { type: 'updateTx'; id: string; patch: Partial<Transaction> }
+  | { type: 'setPrefs'; patch: Partial<Prefs> }
   | { type: 'saveCategory'; cat: Category }
   | { type: 'deleteCategory'; id: string }
   | { type: 'saveRule'; rule: Rule }
@@ -62,6 +63,8 @@ function reducer(s: VaultData, a: Action): VaultData {
       return { ...s, accounts: s.accounts.map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) };
     case 'replace':
       return a.data;
+    case 'setPrefs':
+      return { ...s, prefs: { ...s.prefs, ...a.patch } };
     case 'reset':
       return resetDemo();
   }

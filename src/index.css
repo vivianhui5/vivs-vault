@@ -316,3 +316,17 @@ tr.b-open .tx { margin-bottom: 6px; }
 .stack-list th { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 0 4px; text-align: right; }
 .stack-list tfoot td { border-top: 1px solid var(--ink); padding-top: 8px; font-weight: 600; }
 .stack-list tfoot td:first-child { display: table-cell; }
+.invite { border: 1px solid var(--ink); padding: 12px 14px; margin: 0 0 14px; background: #fff; }
+.invite p { margin: 0 0 6px; }
+.invite-code { font-size: 22px; letter-spacing: 0.14em; font-weight: 600; margin: 8px 0 !important; }
+
+/* subscriptions */
+.subs .b-period { white-space: nowrap; }
+.subs .sub-card { white-space: nowrap; }
+.subs .sub-next { white-space: nowrap; }
+.subs-muted td { color: var(--muted); }
+.sub-sum { margin: 2px 0 8px; }
+@media (max-width: 760px) {
+  .subs .sub-card, .subs .b-period, .subs .sub-date { display: none; }
+  .subs .b-name { white-space: normal; }
+}

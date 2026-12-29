@@ -19,12 +19,14 @@ import { Accounts, PlaidOAuthReturn } from './pages/Accounts';
 import { PageBoundary } from './components/PageBoundary';
 import { NetWorth } from './pages/NetWorth';
 import { Savings } from './pages/Savings';
+import { Subscriptions } from './pages/Subscriptions';
 
 const NAV = [
   ['', 'Dashboard'],
   ['transactions', 'Transactions'],
   ['income', 'Income'],
   ['spending', 'Spending'],
+  ['subscriptions', 'Subscriptions'],
   ['savings', 'Savings'],
   ['budgets', 'Budgets'],
   ['buckets', 'Buckets'],
@@ -50,6 +52,7 @@ function Page({ path, q }: { path: string; q: URLSearchParams }) {
     case 'transactions': return <Transactions />;
     case 'income': return <Income />;
     case 'spending': return <Spending />;
+    case 'subscriptions': return <Subscriptions />;
     case 'savings': return <Savings />;
     case 'budgets': return <Budgets />;
     case 'buckets': return <Buckets />;

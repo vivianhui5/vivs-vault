@@ -102,6 +102,7 @@ export async function enroll(password: string, code: string) {
 }
 
 export interface Passkey { id: string; label: string | null; device_type: string | null; backed_up: boolean; created_at: string; last_used_at: string | null }
+export const inviteDevice = () => call<{ code: string; minutes: number }>('/passkeys/invite', { method: 'POST' });
 export const listPasskeys = () => call<Passkey[]>('/passkeys');
 export const removePasskey = (id: string) => call(`/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export async function addPasskey() {
@@ -133,6 +134,7 @@ export async function saveRemote(prev: VaultData, next: VaultData): Promise<void
   const jobs: Promise<unknown>[] = [];
   if (prev.categories !== next.categories) jobs.push(call('/state/categories', { method: 'PUT', body: JSON.stringify(next.categories) }));
   if (prev.rules !== next.rules) jobs.push(call('/state/rules', { method: 'PUT', body: JSON.stringify(next.rules) }));
+  if (prev.prefs !== next.prefs) jobs.push(call('/state/prefs', { method: 'PUT', body: JSON.stringify(next.prefs ?? {}) }));
 
   if (prev.transactions !== next.transactions) {
     const before = new Map(prev.transactions.map((t) => [t.id, t]));

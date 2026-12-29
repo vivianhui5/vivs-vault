@@ -1,32 +1,40 @@
-# React + TypeScript + Vite
+# ✦ Viv's Vault
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A personal budget tracker: one place to see where my money comes from and where it goes.
+It's built for one person (me), and it's locked behind a password plus Face ID / Touch ID.
 
-Currently, two official plugins are available:
+> Screenshots use made-up sample data.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![Dashboard](docs/screenshots/dashboard.png)
 
-## React Compiler
+## What it does
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Cash flow:** follows each paycheck into taxes, investments and spending.
+- **Transactions:** everything from my banks in one list. Each one can be recategorized, split with friends, or left out of the budget.
+- **Subscriptions:** finds repeating charges automatically and shows what's due next.
+- **Budgets and buckets:** weekly, monthly or yearly budgets, plus yearly pots for travel, concerts and shopping.
+- **Savings and net worth:** what I'm investing, and where my net worth is heading.
+- **Rules:** renames and categorizes new transactions automatically.
+- **Taxes:** estimates taxes from take-home pay.
 
-## Expanding the Oxlint configuration
+| Transactions | Subscriptions |
+|---|---|
+| ![Transactions](docs/screenshots/transactions.png) | ![Subscriptions](docs/screenshots/subscriptions.png) |
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+| Spending | Budgets |
+|---|---|
+| ![Spending](docs/screenshots/spending.png) | ![Budgets](docs/screenshots/budgets.png) |
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+| Savings | Net worth |
+|---|---|
+| ![Savings](docs/screenshots/savings.png) | ![Net worth](docs/screenshots/net-worth.png) |
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## How it stays private
+
+- **Read-only bank access.** Banks connect through [Plaid](https://plaid.com) with read-only access. The app can see balances and transactions but can't move money or place trades.
+- **Only I can get in.** Signing in takes a password plus a passkey (Face ID / Touch ID), and there's no sign-up page.
+- **No secrets in this repo.** API keys and data live only on the server. A pre-commit check and GitHub secret scanning block accidental commits.
+
+## Built with
+
+React, TypeScript and Vite on the front end; Hono and Postgres on the server. Setup steps are in [DEPLOY.md](DEPLOY.md).

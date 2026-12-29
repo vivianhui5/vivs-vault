@@ -98,9 +98,16 @@ export interface Rule {
   actions: RuleAction[];
 }
 
+/** Small settings saved with your data, so they follow you to every device. */
+export interface Prefs {
+  /** Recurring charges you marked "not a subscription" (by merchant key). */
+  hiddenRecurring?: string[];
+}
+
 export interface VaultData {
   accounts: Account[];
   categories: Category[];
   transactions: Transaction[];
   rules: Rule[];
+  prefs?: Prefs;
 }

@@ -4,7 +4,7 @@ import { usePlaidLink } from 'react-plaid-link';
 import type { AccountType } from '../types';
 import { useVault } from '../store';
 import type { Remote } from '../store';
-import { addPasskey, exchangeToken, linkToken, listPasskeys, logoutEverywhere, removeItem, removePasskey } from '../api';
+import { addPasskey, exchangeToken, inviteDevice, linkToken, listPasskeys, logoutEverywhere, removeItem, removePasskey } from '../api';
 import type { Passkey } from '../api';
 import { money2, money } from '../logic/format';
 import { PageHead, Section, Stat, Chip } from '../components/ui';
@@ -205,6 +205,7 @@ function Passkeys() {
   const [keys, setKeys] = useState<Passkey[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [invite, setInvite] = useState<{ code: string; until: number } | null>(null);
   const load = useCallback(() => { listPasskeys().then(setKeys).catch((e) => setMsg((e as Error).message)); }, []);
   useEffect(load, [load]);
 
@@ -215,7 +216,18 @@ function Passkeys() {
   const when = (d: string | null) => (d ? new Date(d).toLocaleDateString() : 'never');
 
   return (
-    <Section title="Sign-in" right={<button className="btn" disabled={busy} onClick={() => run(addPasskey)}>Add this device</button>}>
+    <Section title="Sign-in" right={
+      <span className="head-actions">
+        <button className="btn ghost" disabled={busy} onClick={() => run(async () => { const r = await inviteDevice(); setInvite({ code: r.code, until: Date.now() + r.minutes * 60000 }); })}>Add another device</button>
+        <button className="btn" disabled={busy} onClick={() => run(addPasskey)}>Add this device</button>
+      </span>}>
+      {invite && (
+        <div className="invite">
+          <p>On your other device, open this site, tap <b>New device? Set up Face ID here</b>, and enter your password and this code:</p>
+          <p className="invite-code num">{invite.code}</p>
+          <p className="muted small">Works once, until {new Date(invite.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. <button className="linkish" onClick={() => setInvite(null)}>Hide</button></p>
+        </div>
+      )}
       <table className="plain accts">
         <tbody>
           {(keys ?? []).map((k) => (

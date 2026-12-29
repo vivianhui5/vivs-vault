@@ -85,7 +85,7 @@ Within 30 minutes, open your Render link, choose **Set up Face ID**, and enter t
 ## 7. Use it on your other devices
 
 - **iPhone, iPad, other Macs** on the same Apple ID: the passkey syncs through iCloud Keychain. Just sign in.
-- **Anything else**: at sign-in, choose "use a phone" and scan the QR code with your iPhone. Once you're in, use **Accounts → Sign-in → Add this device**.
+- **Anything else, or if your passkey doesn't show up** (for example, it was saved in Chrome's Google account rather than iCloud): on a device where you're signed in, open **Accounts → Sign-in → Add another device** for a one-time code. On the new device, tap **New device? Set up Face ID here** and enter your password and the code. The code works once, for 10 minutes.
 - Lost a device? Remove it under **Accounts → Sign-in**, or run `npm run owner:setup` again to start over.
 
 ## 8. Connect your banks

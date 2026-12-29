@@ -1,6 +1,6 @@
 // App data: categories, rules and preferences as JSON documents, transactions with your
 // edits merged in. Every write is checked against an allow-list before it is stored.
-import type { Category, Rule, Transaction, VaultData } from '../src/types';
+import type { Category, Rule, Transaction, VaultData, Prefs } from '../src/types';
 import { buildSeed } from '../src/data/seed';
 import type { Db } from './db';
 import { listAccounts } from './plaid';
@@ -30,8 +30,8 @@ export async function putState(db: Db, key: StateKey, value: unknown) {
 }
 
 export async function vault(db: Db): Promise<VaultData> {
-  const [categories, rules, accounts] = await Promise.all([
-    getState<Category[]>(db, 'categories'), getState<Rule[]>(db, 'rules'), listAccounts(db),
+  const [categories, rules, accounts, prefs] = await Promise.all([
+    getState<Category[]>(db, 'categories'), getState<Rule[]>(db, 'rules'), listAccounts(db), getState<Prefs>(db, 'prefs'),
   ]);
   const rows = await db.query<{ id: string; account_id: string; date: string; raw_name: string; amount: number; pending: boolean; data: Partial<Transaction> }>(
     'select id, account_id, date, raw_name, amount, pending, data from transactions where removed = false order by date desc, created_at desc limit 20000');
@@ -40,7 +40,7 @@ export async function vault(db: Db): Promise<VaultData> {
     id: r.id, accountId: r.account_id, date: String(r.date).slice(0, 10), rawName: r.raw_name, amount: Number(r.amount),
     ...(r.pending ? { pending: true } : {}),
   }));
-  return { accounts, categories, rules, transactions };
+  return { accounts, categories, rules, transactions, prefs };
 }
 
 /* ---------- validation ---------- */
@@ -103,5 +103,10 @@ export function validState(key: StateKey, v: unknown): boolean {
   if (JSON.stringify(v).length > 500_000) return false;
   if (key === 'categories') return Array.isArray(v) && v.length <= 300 && v.every(CATEGORY_OK);
   if (key === 'rules') return Array.isArray(v) && v.length <= 500 && v.every(RULE_OK);
-  return !!v && typeof v === 'object' && !Array.isArray(v);
+  // prefs: only known keys, with sane sizes.
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const p = v as Record<string, unknown>;
+  if (Object.keys(p).some((k) => k !== 'hiddenRecurring')) return false;
+  const h = p.hiddenRecurring;
+  return h === undefined || (Array.isArray(h) && h.length <= 1000 && h.every((x) => typeof x === 'string' && x.length <= 120));
 }

@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { env } from './env';
 import { openDb } from './db';
 import { audit, clientIp, csrfGuard, currentSession, enroll, login, logout, ownerExists, pruneAuthTables, requireAuth, setSessionCookie } from './auth';
+import { newSetupCode, sha256 } from './crypto';
 import { authenticationOptions, passkeyCount, registrationOptions, savePasskey, verifyRegistration } from './passkeys';
 import { exchange, linkToken, removeItem, syncItem } from './plaid';
 import { STATE_KEYS, cleanTxPatch, patchTransactions, putState, validState, vault } from './state';
@@ -75,14 +76,13 @@ app.post('/api/login', async (c) => {
 
 // Registering the first passkey. Only possible while a fresh setup code from owner:setup is live.
 app.post('/api/enroll/options', async (c) => {
-  if (!(await enrollOpen()) || (await passkeyCount(db)) > 0) return c.json({ error: 'Run npm run owner:setup for a new setup code.' }, 409);
+  if (!(await enrollOpen())) return c.json({ error: 'That code has expired or was used. Make a new one.' }, 409);
   const options = await registrationOptions(db, clientIp(c));
   return options ? c.json(options) : c.json({ error: 'Too many attempts. Try again in a while.' }, 429);
 });
 
 app.post('/api/enroll', async (c) => {
   const body = await c.req.json().catch(() => null) as { password?: unknown; code?: unknown; response?: unknown; label?: unknown } | null;
-  if ((await passkeyCount(db)) > 0) return c.json({ error: 'Already set up.' }, 409);
   const r = await enroll(db, str(body?.password, 256), str(body?.code, 32), body?.response ?? null, str(body?.label, 60), clientIp(c), ua(c));
   if (!r.ok) return c.json({ error: r.error }, r.status);
   setSessionCookie(c, r.token);
@@ -100,6 +100,16 @@ api.post('/logout-all', async (c) => {
   await logout(db, c, true);
   await audit(db, 'logout.all', clientIp(c));
   return c.json({ ok: true });
+});
+
+// A one-time code for setting up Face ID on another device (a new phone, a non-Apple laptop).
+// Works once, for 10 minutes, and still needs your password on that device.
+api.post('/passkeys/invite', async (c) => {
+  const code = newSetupCode();
+  await db.query("update owner set enroll_hash = $1, enroll_expires_at = now() + interval '10 minutes' where id = 1",
+    [sha256(code.replace(/-/g, ''))]);
+  await audit(db, 'passkey.invite', clientIp(c));
+  return c.json({ code, minutes: 10 });
 });
 
 api.get('/passkeys', async (c) => c.json(await db.query(

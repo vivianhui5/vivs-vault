@@ -125,7 +125,7 @@ export function buildSeed(): VaultData {
       add(d, 'marcus', 'TRANSFER FROM BOFA 1180', 750, null, 'Transfer from BofA');
     }
     if (day === 3) add(d, 'c1-savor', 'SPOTIFY USA', -11.99, 'subscriptions', 'Spotify');
-    if (day === 5) add(d, 'bofa-chk', 'ZELLE TO HUI M', -1111, 'family', 'Zelle to Mom');
+    if (day === 5) add(d, 'bofa-chk', 'ZELLE TO MOM', -1111, 'family', 'Zelle to Mom');
     if (day === 9) add(d, 'c1-savor', 'NETFLIX.COM', -15.49, 'subscriptions', 'Netflix');
     if (day === 10) add(d, 'c1-savor', 'CLASSPASS*MONTHLY', -49, 'health', 'ClassPass');
     if (day === 14) add(d, 'bofa-cc', 'KINDLE SVCS*UNLIMITED', -11.99, 'subscriptions', 'Kindle Unlimited');

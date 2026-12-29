@@ -9,7 +9,8 @@ export function Login({ auth, onDone }: { auth: AuthState; onDone: () => void })
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const enrolling = auth.needsPasskey;
+  const [addDevice, setAddDevice] = useState(false);
+  const enrolling = auth.needsPasskey || addDevice;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,14 +41,15 @@ export function Login({ auth, onDone }: { auth: AuthState; onDone: () => void })
     );
     return (
       <>
-        {enrolling && <p className="muted small">One last step: create a passkey on this device so it unlocks with Face ID or Touch ID.</p>}
+        {auth.needsPasskey && <p className="muted small">One last step: create a passkey on this device so it unlocks with Face ID or Touch ID.</p>}
+        {addDevice && <p className="muted small">On a device where you’re signed in, open <b>Accounts → Sign-in → Add another device</b> for a one-time code.</p>}
         <label className="field">
           <span>Password</span>
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required />
         </label>
         {enrolling && (
           <label className="field">
-            <span>Setup code from the terminal</span>
+            <span>{addDevice ? 'One-time code' : 'Setup code from the terminal'}</span>
             <input className="num code-in" autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX" maxLength={24}
               value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))} required />
           </label>
@@ -58,6 +60,13 @@ export function Login({ auth, onDone }: { auth: AuthState; onDone: () => void })
           {busy ? 'Waiting for Face ID…' : enrolling ? 'Set up Face ID' : 'Unlock with Face ID'}
         </button>
         <p className="muted tiny center">Touch ID or your device passcode works too.</p>
+        {!auth.needsPasskey && (
+          <p className="tiny center">
+            <button type="button" className="linkish" onClick={() => { setAddDevice(!addDevice); setError(null); setCode(''); }}>
+              {addDevice ? 'Back to unlock' : 'New device? Set up Face ID here'}
+            </button>
+          </p>
+        )}
       </>
     );
   };
