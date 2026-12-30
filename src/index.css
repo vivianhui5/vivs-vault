@@ -559,3 +559,6 @@ select {
 /* Spending: tight rows beside the pie, since there are many categories. */
 .pie-wrap .cat-table td { padding-top: 3px; padding-bottom: 3px; font-size: 13px; }
 .pie-wrap .cat-table .cat-icon { transform: scale(.85); }
+
+/* Rows: the icon and name share one span, so give the icon its own space. */
+.cpick.inline .cpick-btn > span > .cat-icon { margin-right: 9px; }
