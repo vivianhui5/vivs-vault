@@ -75,11 +75,14 @@ export function byCategory(rows: Transaction[], cats: Category[], value: (t: Tra
   return [...m.values()].filter((e) => Math.abs(e.total) > 0.005).sort((a, b) => b.total - a.total);
 }
 
-/** Rows that count toward a category's budget. */
-export function budgetRows(d: VaultData, catId: string, r: Range): Transaction[] {
-  return d.transactions.filter(
-    (t) => t.categoryId === catId && counts(t) && !t.ignoreBudget && !isParent(t, d.accounts) && inWindow(t.date, r),
-  );
+/** Rows that count toward a category's budget. Parents' cards only when you ask for them. */
+export function budgetRows(d: VaultData, catId: string, r: Range, includeParents = false): Transaction[] {
+  return d.transactions.filter((t) => {
+    if (t.categoryId !== catId || !counts(t) || !inWindow(t.date, r)) return false;
+    // "Ignore from budget" on a parents' card just meant "it's theirs", so Include parents brings it back.
+    if (isParent(t, d.accounts)) return includeParents;
+    return !t.ignoreBudget;
+  });
 }
 
 export interface BudgetProgress {
@@ -92,13 +95,13 @@ export interface BudgetProgress {
   pct: number;
 }
 
-export function budgetProgress(d: VaultData, cat: Category, on: Date): BudgetProgress {
+export function budgetProgress(d: VaultData, cat: Category, on: Date, includeParents = false): BudgetProgress {
   const window = periodWindow(cat.period, on, cat.periodStart) as Range;
-  const spent = sum(budgetRows(d, cat.id, window).map(spendOf));
+  const spent = sum(budgetRows(d, cat.id, window, includeParents).map(spendOf));
   let carry = 0;
   if (cat.rollover && cat.amount) {
     const prev = previousWindow(cat.period, on, cat.periodStart) as Range;
-    carry = cat.amount - sum(budgetRows(d, cat.id, prev).map(spendOf));
+    carry = cat.amount - sum(budgetRows(d, cat.id, prev, includeParents).map(spendOf));
   }
   const limit = (cat.amount ?? 0) + carry;
   return { cat, window, spent, limit, carry, left: limit - spent, pct: limit > 0 ? spent / limit : 0 };
