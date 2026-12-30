@@ -413,3 +413,17 @@ select {
 .acct-tile-bal { font-size: 22px; margin-top: 2px; }
 .acct-tile-foot { margin-top: 4px; }
 @media (max-width: 520px) { .acct-tiles { grid-template-columns: 1fr 1fr; gap: 8px; } .acct-tile-bal { font-size: 18px; } }
+
+/* Home: month switcher and spending trend */
+.period-nav { display: flex; align-items: center; gap: 2px; }
+.period-nav .icon:disabled { opacity: .3; }
+.trend { display: block; }
+.trend-grid { stroke: var(--line); stroke-width: 1; }
+.trend-avg { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.trend-axis { font: 11px var(--mono); fill: var(--muted); }
+.trend-axis.sel { fill: var(--accent-ink); font-weight: 600; }
+.trend-bar.click { cursor: pointer; }
+.trend-bar:hover rect:not([fill='transparent']) { opacity: .8; }
+.trend-bar.on rect:not([fill='transparent']) { stroke: var(--accent-ink); stroke-width: 1.5; }
+.trend-key { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.trend-key i { display: inline-block; width: 10px; height: 10px; margin-left: 6px; }
