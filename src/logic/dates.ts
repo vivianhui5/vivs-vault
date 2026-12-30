@@ -31,8 +31,10 @@ export function periodWindow(period: Period, on: Date, anchorIso?: string): [Dat
     return [new Date(on.getFullYear(), 0, 1), new Date(on.getFullYear() + 1, 0, 1)];
   }
   const len = period === 'weekly' ? 7 : 14;
-  const anchor = anchorIso ? parse(anchorIso) : new Date(2026, 0, 2);
-  const diff = Math.floor((on.getTime() - anchor.getTime()) / DAY);
+  // Weekly and every-2-weeks budgets always run Sunday to Saturday: a start date is moved back to its Sunday.
+  const picked = anchorIso ? parse(anchorIso) : new Date(2026, 11, 27);
+  const anchor = addDays(picked, -picked.getDay());
+  const diff = Math.round((on.getTime() - anchor.getTime()) / DAY); // round: days across a clock change aren't exactly 24 h
   const k = Math.floor(diff / len);
   const start = addDays(anchor, k * len);
   return [start, addDays(start, len)];
