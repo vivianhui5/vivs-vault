@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { ChevronRight, X } from 'lucide-react';
+import { Ban, ChevronRight, Undo2, X } from 'lucide-react';
 import { CatIcon } from '../components/CatIcon';
 import { useVault } from '../store';
 import { DAY, parse, shortDate, today } from '../logic/dates';
@@ -68,7 +68,12 @@ export function Subscriptions() {
                 <td className="muted small right sub-next">
                   {r.stopped ? `${isCancelled(r) ? 'cancelled · ' : ''}last ${shortDate(r.last)}` : <span title={`Next charge ${shortDate(r.next)}`}><span className="sub-date">{shortDate(r.next)} · </span>{due(r.next, now)}</span>}
                 </td>
-                <td className="tx-edit">
+                <td className="tx-edit sub-actions">
+                  {isCancelled(r)
+                    ? <button className="edit-btn" aria-label={`${r.name} isn’t cancelled`} title="Not cancelled"
+                        onClick={(e) => { e.stopPropagation(); setCancelled(r, false); }}><Undo2 size={15} /></button>
+                    : !r.stopped && <button className="edit-btn" aria-label={`Mark ${r.name} as cancelled`} title="Mark as cancelled"
+                        onClick={(e) => { e.stopPropagation(); setCancelled(r, true); }}><Ban size={15} /></button>}
                   <button className="edit-btn" aria-label={`Remove ${r.name}`} title="Remove"
                     onClick={(e) => { e.stopPropagation(); hide(r.key); }}>
                     <X size={15} />
@@ -78,12 +83,7 @@ export function Subscriptions() {
               {isOpen && (
                 <tr className="b-open">
                   <td colSpan={6}>
-                    <div className="sub-open-head">
-                      <p className="muted small sub-sum">{money2(r.monthly)} a month · {money(r.yearly)} a year</p>
-                      {isCancelled(r)
-                        ? <button className="btn ghost small" onClick={() => setCancelled(r, false)}>Not cancelled</button>
-                        : !r.stopped && <button className="btn ghost small" onClick={() => setCancelled(r, true)}>Mark as cancelled</button>}
-                    </div>
+                    <p className="muted small sub-sum">{money2(r.monthly)} a month · {money(r.yearly)} a year</p>
                     <TxTable rows={txs} compact />
                   </td>
                 </tr>

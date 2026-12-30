@@ -9,6 +9,11 @@ import { cardLabel, TRANSFER_COLOR } from './TxTable';
 import { CatIcon } from './CatIcon';
 import { RuleModal } from './RuleModal';
 
+/** "#Japan Trip" → "Japan-Trip": no #, no spaces, at most 40 characters. */
+function cleanTag(t: string): string {
+  return t.trim().replace(/^#+/, '').replace(/\s+/g, '-').slice(0, 40);
+}
+
 export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
   // key on tx.id from the parent so drafts reset when switching rows
   const { data, dispatch } = useVault();
@@ -39,11 +44,15 @@ export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: (
     else set({ splitShare: d.splitShare ?? Math.round((total / 2) * 100) / 100, splitWith: undefined });
   };
   const counted = d.splitShare ?? total;
-  const final: Transaction = { ...d, name: name.trim() || tx.name, note: note.trim() || undefined };
+  // A tag still being typed counts too, so Save never drops it (commas split several).
+  const typed = tag.split(',').map(cleanTag).filter(Boolean);
+  const tags = [...new Set([...(d.tags ?? []), ...typed])];
+  const final: Transaction = { ...d, name: name.trim() || tx.name, note: note.trim() || undefined, tags: tags.length || d.tags ? tags : undefined };
   const keys = ['name', 'categoryId', 'splitShare', 'splitWith', 'ignoreBudget', 'reimbursement', 'transfer', 'hidden', 'note', 'tags'] as const;
   const patch: Partial<Transaction> = {};
   for (const k of keys) if (JSON.stringify(final[k]) !== JSON.stringify(tx[k])) Object.assign(patch, { [k]: final[k] });
   const dirty = Object.keys(patch).length > 0;
+  const addTyped = () => { if (typed.length) { set({ tags }); setTag(''); } };
   const save = () => { if (dirty) dispatch({ type: 'updateTx', id: tx.id, patch }); onClose(); };
 
   return (
@@ -135,12 +144,8 @@ export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: (
             <button key={g} className="chip removable" onClick={() => set({ tags: d.tags!.filter((x) => x !== g) })}>#{g} ×</button>
           ))}
           <input className="tag-in" placeholder="add tag" value={tag} onChange={(e) => setTag(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && tag.trim()) {
-                set({ tags: [...new Set([...(d.tags ?? []), tag.trim().replace(/^#/, '')])] });
-                setTag('');
-              }
-            }} />
+            onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ',') && tag.trim()) { e.preventDefault(); addTyped(); } }}
+            onBlur={addTyped} />
         </div>
       </div>
 

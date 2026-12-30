@@ -565,3 +565,5 @@ select {
 
 .sub-open-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .sub-open-head .sub-sum { margin: 0; }
+
+.sub-actions { width: 72px; white-space: nowrap; }
