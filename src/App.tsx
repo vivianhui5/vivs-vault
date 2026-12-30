@@ -21,13 +21,14 @@ import { PageBoundary } from './components/PageBoundary';
 import { NetWorth } from './pages/NetWorth';
 import { Savings } from './pages/Savings';
 import { Subscriptions } from './pages/Subscriptions';
+import { Tags } from './pages/Tags';
 import { Categories } from './pages/Categories';
 
 /** Seven tabs. Related pages sit under one tab, with small tabs across the top. */
 const GROUPS: { label: string; icon: LucideIcon; pages: [string, string][] }[] = [
   { label: 'Home', icon: House, pages: [['', 'Home']] },
   { label: 'Transactions', icon: ReceiptText, pages: [['transactions', 'Transactions']] },
-  { label: 'Spending', icon: ChartPie, pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions']] },
+  { label: 'Spending', icon: ChartPie, pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions'], ['tags', 'Tags']] },
   { label: 'Budgets', icon: Gauge, pages: [['budgets', 'Budgets'], ['buckets', 'Buckets']] },
   { label: 'Income', icon: Wallet, pages: [['income', 'Income'], ['savings', 'Savings']] },
   { label: 'Settings', icon: Settings, pages: [['categories', 'Categories'], ['rules', 'Rules']] },
@@ -65,6 +66,7 @@ function Page({ path, q }: { path: string; q: URLSearchParams }) {
     case 'income': return <Income />;
     case 'spending': return <Spending />;
     case 'subscriptions': return <Subscriptions />;
+    case 'tags': return <Tags />;
     case 'savings': return <Savings />;
     case 'budgets': return <Budgets />;
     case 'buckets': return <Buckets />;
