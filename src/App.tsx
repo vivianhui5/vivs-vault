@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChartPie, House, Landmark, ListChecks, Lock, PiggyBank, ReceiptText, RefreshCw, Wallet } from 'lucide-react';
+import { ChartPie, House, Landmark, Lock, PiggyBank, ReceiptText, RefreshCw, Settings, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { VaultProvider, useVault } from './store';
 import type { Initial } from './store';
@@ -21,6 +21,7 @@ import { PageBoundary } from './components/PageBoundary';
 import { NetWorth } from './pages/NetWorth';
 import { Savings } from './pages/Savings';
 import { Subscriptions } from './pages/Subscriptions';
+import { Categories } from './pages/Categories';
 
 /** Seven tabs. Related pages sit under one tab, with small tabs across the top. */
 const GROUPS: { label: string; icon: LucideIcon; pages: [string, string][] }[] = [
@@ -29,7 +30,7 @@ const GROUPS: { label: string; icon: LucideIcon; pages: [string, string][] }[] =
   { label: 'Spending', icon: ChartPie, pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions']] },
   { label: 'Budgets', icon: PiggyBank, pages: [['budgets', 'Budgets'], ['buckets', 'Buckets']] },
   { label: 'Income', icon: Wallet, pages: [['income', 'Income'], ['savings', 'Savings']] },
-  { label: 'Rules', icon: ListChecks, pages: [['rules', 'Rules']] },
+  { label: 'Settings', icon: Settings, pages: [['categories', 'Categories'], ['rules', 'Rules']] },
   { label: 'Accounts', icon: Landmark, pages: [['accounts', 'Accounts'], ['net-worth', 'Net worth']] },
 ];
 const groupOf = (path: string) => GROUPS.find((g) => g.pages.some(([p]) => p === path)) ?? GROUPS[0];
@@ -67,6 +68,7 @@ function Page({ path, q }: { path: string; q: URLSearchParams }) {
     case 'savings': return <Savings />;
     case 'budgets': return <Budgets />;
     case 'buckets': return <Buckets />;
+    case 'categories': return <Categories />;
     case 'rules': return <Rules key={q.get('from') ?? ''} from={q.get('from') ?? undefined} />;
     case 'accounts': return <Accounts />;
     case 'net-worth': return <NetWorth />;

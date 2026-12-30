@@ -522,3 +522,9 @@ select {
 @media (max-width: 760px) { .budgets .b-name { width: auto; padding-right: 8px; } }
 .bank-tile-head { background: color-mix(in srgb, var(--bank) 12%, transparent); }
 .bank-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bank); margin-right: 7px; vertical-align: 1px; }
+
+/* Settings → Categories */
+.cat-list-name { white-space: nowrap; }
+.cat-list-group { width: 30%; }
+.cat-list-count { width: 80px; }
+@media (max-width: 760px) { .cat-list-group, .cat-list-count { display: none; } }

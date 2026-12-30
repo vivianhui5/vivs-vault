@@ -51,7 +51,7 @@ export function CategoryEditor({ cat, onClose }: { cat: Category; onClose: () =>
         </div>
       )}
       {anchored && !d.isBucket && (
-        <label className="field"><span>Starting on</span><input type="date" value={d.periodStart ?? ''} onChange={(e) => up({ periodStart: e.target.value || undefined })} /><small className="muted">Weeks start on Sunday</small></label>
+        <label className="field"><span>Starting on</span><input type="date" value={d.periodStart ?? ''} onChange={(e) => up({ periodStart: e.target.value || undefined })} /><small className="muted">{d.kind === 'income' ? 'e.g. a payday' : 'Weeks start on Sunday'}</small></label>
       )}
       {d.kind === 'expense' && !d.isBucket && <Check checked={d.rollover} onChange={(v) => up({ rollover: v })} label="Roll over what's left" />}
       <div className="row actions">
