@@ -14,7 +14,8 @@ export function Section({ title, right, children, className }: { title: string; 
 
 export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: ReactNode; tone?: 'pos' | 'neg' }) {
   return (
-    <div className="stat">
+    // The detail line stays out of the way: point at (or tap) the number to see it.
+    <div className="stat" title={typeof sub === 'string' ? sub : undefined} tabIndex={sub ? 0 : undefined}>
       <div className="stat-label">{label}</div>
       <div className={`stat-value num ${tone ?? ''}`}>{value}</div>
       {sub && <div className="stat-sub">{sub}</div>}

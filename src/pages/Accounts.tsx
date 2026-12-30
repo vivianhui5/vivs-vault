@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { usePlaidLink } from 'react-plaid-link';
 import type { AccountType } from '../types';
@@ -9,8 +9,6 @@ import type { Passkey } from '../api';
 import { money2, money } from '../logic/format';
 import { PageHead, Section, Stat, Chip } from '../components/ui';
 import { sum } from '../logic/selectors';
-
-const TYPE_LABEL: Record<AccountType, string> = { checking: 'Checking', savings: 'Savings', credit: 'Credit card', investment: 'Investment' };
 
 const GROUPS: { type: AccountType; label: string }[] = [
   { type: 'checking', label: 'Cash' },
@@ -124,55 +122,50 @@ export function Accounts() {
 
       {remote && remote.items.length > 0 && (
         <Section title="Bank connections" right={remote.plaidEnv === 'sandbox' ? <Chip tone="muted">Plaid sandbox · test banks</Chip> : undefined}>
-          <table className="plain accts">
-            <tbody>
-              {remote.items.map((it) => {
-                const mine = data.accounts.filter((a) => a.institution === it.institution_name);
-                const isOpen = openItems.has(it.item_id);
-                return (
-                <Fragment key={it.item_id}>
-                <tr className="click" onClick={() => toggleItem(it.item_id)} aria-expanded={isOpen}>
-                  <td>
-                    <ChevronRight size={14} strokeWidth={2} className={`chev ${isOpen ? 'open' : ''}`} />
-                    {it.institution_name} <span className="muted small">· {mine.length} account{mine.length === 1 ? '' : 's'}</span>
-                  </td>
-                  <td className={it.status === 'ok' ? 'muted small' : 'neg small'}>
-                    {it.status === 'ok' ? (it.last_synced_at ? `synced ${new Date(it.last_synced_at).toLocaleString()}` : 'not synced yet')
-                      : it.status === 'reauth' ? 'needs you to sign in again' : `error: ${it.error ?? 'unknown'}`}
-                  </td>
-                  <td className="right nowrap" onClick={(e) => e.stopPropagation()}>
-                    {it.status === 'reauth' && <PlaidButton remote={remote} itemId={it.item_id} label="Fix" className="btn small" />}{' '}
-                    <button className="btn ghost small danger" onClick={async () => {
-                      if (!confirm(`Disconnect ${it.institution_name}? Its accounts and transactions will be deleted from Viv’s Vault.`)) return;
-                      await removeItem(it.item_id);
-                      await remote.refresh();
-                    }}>Disconnect</button>
-                  </td>
-                </tr>
-                {isOpen && (
-                  <tr className="item-accts">
-                    <td colSpan={3}>
-                      {mine.length ? (
-                        <table className="plain">
-                          <tbody>
-                            {mine.map((a) => (
-                              <tr key={a.id}>
-                                <td><span className="acct-mark" style={{ background: a.color }} />{a.name} <span className="muted num">··{a.mask}</span>{a.isParent && <> <Chip tone="accent">Parents</Chip></>}</td>
-                                <td className="muted small">{TYPE_LABEL[a.type]}</td>
-                                <td className={`num right ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      ) : <span className="muted small">No accounts from this connection yet. Try Sync now.</span>}
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="bank-tiles">
+            {remote.items.map((it) => {
+              const mine = data.accounts.filter((a) => a.institution === it.institution_name);
+              const isOpen = openItems.has(it.item_id);
+              const total = sum(mine.filter((a) => !a.isParent).map((a) => a.balance));
+              return (
+                <div key={it.item_id} className={`bank-tile ${it.status === 'ok' ? '' : 'bad'}`}>
+                  <button type="button" className="bank-tile-head" onClick={() => toggleItem(it.item_id)} aria-expanded={isOpen}>
+                    <span className="bank-tile-name">{it.institution_name}</span>
+                    <span className={`bank-tile-bal num ${total < 0 ? 'neg' : ''}`}>{money(total)}</span>
+                    <span className="muted small bank-tile-count">
+                      <ChevronRight size={14} strokeWidth={2} className={`chev ${isOpen ? 'open' : ''}`} />
+                      {mine.length} account{mine.length === 1 ? '' : 's'}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <ul className="bank-tile-accts">
+                      {mine.length ? mine.map((a) => (
+                        <li key={a.id}>
+                          <span className="acct-mark" style={{ background: a.color }} />
+                          <span className="bank-acct-name">{a.name} <span className="muted num">··{a.mask}</span></span>
+                          <span className={`num ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</span>
+                        </li>
+                      )) : <li className="muted small">No accounts yet. Try Sync now.</li>}
+                    </ul>
+                  )}
+                  <div className="bank-tile-foot">
+                    <span className={it.status === 'ok' ? 'muted small' : 'neg small'}>
+                      {it.status === 'ok' ? (it.last_synced_at ? `Synced ${new Date(it.last_synced_at).toLocaleDateString()}` : 'Not synced yet')
+                        : it.status === 'reauth' ? 'Needs you to sign in again' : `Error: ${it.error ?? 'unknown'}`}
+                    </span>
+                    <span className="nowrap">
+                      {it.status === 'reauth' && <PlaidButton remote={remote} itemId={it.item_id} label="Fix" className="btn small" />}{' '}
+                      <button className="linkish small danger" onClick={async () => {
+                        if (!confirm(`Disconnect ${it.institution_name}? Its accounts and transactions will be deleted from Viv’s Vault.`)) return;
+                        await removeItem(it.item_id);
+                        await remote.refresh();
+                      }}>Disconnect</button>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </Section>
       )}
 
@@ -181,26 +174,29 @@ export function Accounts() {
         if (!accts.length) return null;
         return (
           <Section key={g.type} title={g.label} right={<span className="num muted">{money2(sum(accts.filter((a) => !a.isParent).map((a) => a.balance)))}</span>}>
-            <div className="acct-tiles">
-              {accts.map((a) => (
-                <div key={a.id} className={`acct-tile ${a.isParent ? 'parent' : ''}`} style={{ borderTopColor: a.color }}>
-                  <div className="acct-tile-top">
-                    <span className="muted small">{a.institution}</span>
-                    {a.isParent && <Chip tone="accent">Parents</Chip>}
-                  </div>
-                  <div className="acct-tile-name">{a.name} <span className="muted num">··{a.mask}</span></div>
-                  <div className={`acct-tile-bal num ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</div>
-                  <div className="muted small acct-tile-foot">
-                    {g.type === 'credit' ? (
-                      <label className="parent-toggle">
-                        <input type="checkbox" checked={!!a.isParent} onChange={(e) => dispatch({ type: 'updateAccount', id: a.id, patch: { isParent: e.target.checked || undefined } })} />
-                        Parents’ card · not in budgets
-                      </label>
-                    ) : lastSeen(a.id) ? `Last activity ${lastSeen(a.id)}` : '\u00a0'}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <table className="plain accts acct-rows">
+              <tbody>
+                {accts.map((a) => (
+                  <tr key={a.id} className={a.isParent ? 'parent' : ''}>
+                    <td>
+                      <span className="acct-mark" style={{ background: a.color }} />
+                      {a.name} <span className="muted num">··{a.mask}</span>
+                      {a.isParent && <> <Chip tone="accent">Parents</Chip></>}
+                      <div className="muted small acct-row-sub">{a.institution}</div>
+                    </td>
+                    <td className="muted small">
+                      {g.type === 'credit' ? (
+                        <label className="parent-toggle">
+                          <input type="checkbox" checked={!!a.isParent} onChange={(e) => dispatch({ type: 'updateAccount', id: a.id, patch: { isParent: e.target.checked || undefined } })} />
+                          Parents’ card
+                        </label>
+                      ) : lastSeen(a.id) ? `Last activity ${lastSeen(a.id)}` : ''}
+                    </td>
+                    <td className={`num right ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Section>
         );
       })}
