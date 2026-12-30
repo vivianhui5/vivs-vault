@@ -407,7 +407,7 @@ select {
 .period-nav .icon:disabled { opacity: .3; }
 .trend { display: block; }
 .trend-grid { stroke: var(--line); stroke-width: 1; }
-.trend-avg { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.trend-avg { stroke: var(--muted); stroke-width: 1.5; opacity: .7; }
 .trend-axis { font: 11px var(--mono); fill: var(--muted); }
 .trend-axis.sel { fill: var(--accent-ink); font-weight: 600; }
 .trend-bar.click { cursor: pointer; }
