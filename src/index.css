@@ -567,3 +567,8 @@ select {
 .sub-open-head .sub-sum { margin: 0; }
 
 .sub-actions { width: 72px; white-space: nowrap; }
+
+.tags-search { width: 100%; margin: 0 0 18px; }
+.period-label { min-width: 92px; text-align: center; }
+.sub-freq { width: auto; border: 1px solid transparent; background: transparent; color: var(--muted); padding: 2px 4px; margin-left: -5px; font: inherit; cursor: pointer; min-height: 0; }
+.sub-freq:hover, .sub-freq:focus-visible { border-color: var(--line-strong); color: var(--ink); outline: none; }

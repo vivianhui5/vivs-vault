@@ -3,8 +3,8 @@ import { Ban, ChevronRight, Undo2, X } from 'lucide-react';
 import { CatIcon } from '../components/CatIcon';
 import { useVault } from '../store';
 import { DAY, parse, shortDate, today } from '../logic/dates';
-import { findRecurring } from '../logic/subscriptions';
-import type { Recurring } from '../logic/subscriptions';
+import { FREQ_OPTIONS, findRecurring, withFreq } from '../logic/subscriptions';
+import type { Freq, Recurring } from '../logic/subscriptions';
 import { sum } from '../logic/selectors';
 import { money, money2 } from '../logic/format';
 import { PageHead, Section, Stat } from '../components/ui';
@@ -23,7 +23,10 @@ export function Subscriptions() {
   const { data, dispatch } = useVault();
   const [open, setOpen] = useState<string | null>(null);
   const now = today();
-  const all = findRecurring(data.transactions, data.categories, data.accounts, now);
+  const freqs = data.prefs?.recurringFreq ?? {};
+  // A schedule you picked wins over the guess.
+  const all = findRecurring(data.transactions, data.categories, data.accounts, now)
+    .map((r) => (freqs[r.key] ? withFreq(r, freqs[r.key] as Freq, now) : r));
   const hidden = new Set(data.prefs?.hiddenRecurring ?? []);
   const cancelled = data.prefs?.cancelledRecurring ?? {};
   // Marked cancelled counts as stopped until a newer charge shows up.
@@ -41,6 +44,10 @@ export function Subscriptions() {
     const next = { ...cancelled };
     if (on) next[r.key] = r.last; else delete next[r.key];
     dispatch({ type: 'setPrefs', patch: { cancelledRecurring: next } });
+  };
+  const setFreq = (r: Recurring, freq: Freq) => {
+    const next = { ...freqs, [r.key]: freq };
+    dispatch({ type: 'setPrefs', patch: { recurringFreq: next } });
   };
   const cat = (id: string | null) => data.categories.find((c) => c.id === id);
   const card = (id: string) => {
@@ -62,7 +69,11 @@ export function Subscriptions() {
                   <ChevronRight size={14} className={`b-chev ${isOpen ? 'open' : ''}`} aria-hidden="true" />
                   <CatIcon icon={c?.icon ?? 'repeat'} color={c?.color ?? '#C9C1D3'} />{r.name}
                 </td>
-                <td className="b-period muted">{r.freq}</td>
+                <td className="b-period muted" onClick={(e) => e.stopPropagation()}>
+                  <select className="sub-freq" value={r.freq} aria-label={`How often ${r.name} charges`} onChange={(e) => setFreq(r, e.target.value as Freq)}>
+                    {FREQ_OPTIONS.map((f) => <option key={f} value={f}>{f}</option>)}
+                  </select>
+                </td>
                 <td className="muted small sub-card">{card(r.accountId)}</td>
                 <td className="num right">{money2(r.amount)}</td>
                 <td className="muted small right sub-next">

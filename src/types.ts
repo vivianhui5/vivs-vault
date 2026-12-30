@@ -106,6 +106,8 @@ export interface Prefs {
   hiddenRecurring?: string[];
   /** Recurring charges you marked cancelled: merchant key → date of the last charge then. A newer charge brings it back. */
   cancelledRecurring?: Record<string, string>;
+  /** A billing schedule you set yourself (merchant key → "yearly", "monthly"…), used instead of the guess. */
+  recurringFreq?: Record<string, string>;
 }
 
 export interface VaultData {

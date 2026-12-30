@@ -33,6 +33,19 @@ export interface Recurring {
   txIds: string[];
 }
 
+export const FREQ_OPTIONS: Freq[] = FREQS.map((f) => f.freq);
+
+/** Use a schedule you picked instead of the guessed one: next charge, totals and "stopped" follow it. */
+export function withFreq(r: Recurring, freq: Freq, now = today()): Recurring {
+  const f = FREQS.find((x) => x.freq === freq);
+  if (!f || freq === r.freq) return r;
+  const lastDate = parse(r.last);
+  const months = MONTHS[f.freq];
+  const next = months ? addMonths(lastDate, months) : addDays(lastDate, Math.round(f.days));
+  const overdue = (now.getTime() - next.getTime()) / DAY;
+  return { ...r, freq, monthly: (r.amount * f.perYear) / 12, yearly: r.amount * f.perYear, next: iso(next), stopped: overdue > Math.max(7, f.slack * 2) };
+}
+
 /** "SPOTIFY USA 1234" and "Spotify" → "spotify usa". Card numbers and store numbers don't split a merchant. */
 export function merchantKey(t: Transaction): string {
   return (t.name || t.rawName).toLowerCase().replace(/[#*]|\d+/g, ' ').replace(/\s+/g, ' ').trim();

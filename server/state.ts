@@ -106,13 +106,17 @@ export function validState(key: StateKey, v: unknown): boolean {
   // prefs: only known keys, with sane sizes.
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const p = v as Record<string, unknown>;
-  if (Object.keys(p).some((k) => k !== 'hiddenRecurring' && k !== 'cancelledRecurring')) return false;
+  if (Object.keys(p).some((k) => !['hiddenRecurring', 'cancelledRecurring', 'recurringFreq'].includes(k))) return false;
   const h = p.hiddenRecurring;
   const hiddenOk = h === undefined || (Array.isArray(h) && h.length <= 1000 && h.every((x) => typeof x === 'string' && x.length <= 120));
   const c = p.cancelledRecurring;
   const cancelledOk = c === undefined || (!!c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).length <= 1000
     && Object.entries(c).every(([k, d]) => k.length <= 120 && typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)));
-  return hiddenOk && cancelledOk;
+  const f = p.recurringFreq;
+  const FREQS = ['weekly', 'every 2 weeks', 'monthly', 'every 3 months', 'yearly'];
+  const freqOk = f === undefined || (!!f && typeof f === 'object' && !Array.isArray(f) && Object.keys(f).length <= 1000
+    && Object.entries(f).every(([k, v]) => k.length <= 120 && typeof v === 'string' && FREQS.includes(v)));
+  return hiddenOk && cancelledOk && freqOk;
 }
 
 /* ---------- transactions you add by hand (cash, Venmo balance…) ---------- */
