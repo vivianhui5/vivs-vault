@@ -14,7 +14,7 @@ import { sum } from '../logic/selectors';
 
 /** Each bank keeps one color: a soft version of its brand color when we know it, otherwise one picked from its name. */
 const BANK_COLORS: [RegExp, string][] = [
-  [/bank of america|bofa/i, '#E58B8B'], [/chase/i, '#8FA8E8'], [/capital one/i, '#F2A27E'], [/schwab/i, '#7CCBD6'],
+  [/bank of america|bofa/i, '#F4A9C8'], [/chase/i, '#8FA8E8'], [/capital one/i, '#C9B6F0'], [/schwab/i, '#7CCBD6'],
   [/american express|amex/i, '#8EC3EC'], [/discover/i, '#F6B48F'], [/wells fargo/i, '#EAC86A'], [/citi/i, '#7FB7E6'],
   [/fidelity/i, '#86CFB3'], [/vanguard/i, '#D49A9A'], [/marcus|goldman/i, '#B9A6E0'], [/venmo/i, '#8CC8F0'],
   [/robinhood/i, '#A8D98C'], [/ally/i, '#C9A0DC'], [/sofi/i, '#8FC9E0'], [/apple/i, '#C9C1D3'],
