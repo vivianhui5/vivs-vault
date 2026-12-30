@@ -6,6 +6,7 @@ import { useOpenTx } from './TxDrawer';
 import { shortDate } from '../logic/dates';
 import { signed } from '../logic/format';
 import { Chip } from './ui';
+import { CategoryPicker } from './CategoryPicker';
 
 /** Transfers and card payments move your own money around, so they get a quiet label instead of a category. */
 export const TRANSFER_COLOR = '#E6E1EC';
@@ -32,7 +33,7 @@ export function TxFlags({ t }: { t: Transaction }) {
 }
 
 export function TxTable({ rows, selected, onSelect, compact }: { rows: Transaction[]; selected?: string | null; onSelect?: (id: string) => void; compact?: boolean }) {
-  const { data } = useVault();
+  const { data, dispatch } = useVault();
   const openTx = useOpenTx();
   const select = onSelect ?? openTx;
   return (
@@ -42,7 +43,7 @@ export function TxTable({ rows, selected, onSelect, compact }: { rows: Transacti
           const cat = data.categories.find((c) => c.id === t.categoryId);
           const acct = data.accounts.find((a) => a.id === t.accountId);
           return (
-            <tr key={t.id} className={`click ${selected === t.id ? 'sel' : ''}`} onClick={() => select(t.id)}>
+            <tr key={t.id} className={selected === t.id ? 'sel' : ''}>
               <td className="tx-date num">{shortDate(t.date)}</td>
               <td className="tx-name">
                 <div>{t.name}</div>
@@ -50,9 +51,12 @@ export function TxTable({ rows, selected, onSelect, compact }: { rows: Transacti
               </td>
               {compact && <td className="tx-card">{cardLabel(acct)}</td>}
               <td className="tx-cat">
-                {t.transfer
-                  ? <span className="muted"><CatIcon icon="arrow-left-right" color={TRANSFER_COLOR} />Transfer</span>
-                  : cat ? <><CatIcon icon={cat.icon} color={cat.color} />{cat.name}</> : <span className="muted">Uncategorized</span>}
+                {/* Click the category to change just that; picking one on a transfer makes it count again. */}
+                <CategoryPicker inline categories={data.categories} value={t.categoryId} newKind={t.amount > 0 ? 'income' : 'expense'}
+                  onChange={(id) => dispatch({ type: 'updateTx', id: t.id, patch: t.transfer ? { categoryId: id, transfer: false } : { categoryId: id } })}
+                  display={t.transfer
+                    ? <span className="muted"><CatIcon icon="arrow-left-right" color={TRANSFER_COLOR} />Transfer</span>
+                    : cat ? <span><CatIcon icon={cat.icon} color={cat.color} />{cat.name}</span> : <span className="muted">Uncategorized</span>} />
               </td>
               {!compact && <td className="tx-flags"><TxFlags t={t} /></td>}
               <td className={`tx-amt num ${t.amount > 0 ? 'pos' : ''}`}>
@@ -60,7 +64,7 @@ export function TxTable({ rows, selected, onSelect, compact }: { rows: Transacti
                 {t.splitShare != null && <div className="tx-sub num">you {signed(-t.splitShare).replace('−', '')}</div>}
               </td>
               <td className="tx-edit">
-                <button className="edit-btn" title="Edit category, split, budget…" aria-label={`Edit ${t.name}`}
+                <button className="edit-btn" title="Edit transaction" aria-label={`Edit ${t.name}`}
                   onClick={(e) => { e.stopPropagation(); select(t.id); }}>
                   <EllipsisVertical size={18} strokeWidth={2} />
                 </button>

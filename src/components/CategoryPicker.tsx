@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { DynamicIcon, iconNames } from 'lucide-react/dynamic';
 import type { IconName } from 'lucide-react/dynamic';
@@ -22,7 +22,8 @@ function useClickAway(open: boolean, close: () => void) {
 }
 
 /** Searchable dropdown of categories with their icon, grouped. Pass `newKind` to allow adding a category right from the menu. */
-export function CategoryPicker({ categories, value, onChange, allowNone = true, newKind }: { categories: Category[]; value: string | null; onChange: (id: string | null) => void; allowNone?: boolean; newKind?: CategoryKind }) {
+/** `inline` draws a quiet, borderless trigger for table rows; `display` replaces what the trigger shows (e.g. Transfer). */
+export function CategoryPicker({ categories, value, onChange, allowNone = true, newKind, inline, display }: { categories: Category[]; value: string | null; onChange: (id: string | null) => void; allowNone?: boolean; newKind?: CategoryKind; inline?: boolean; display?: ReactNode }) {
   const { dispatch } = useVault();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -67,10 +68,12 @@ export function CategoryPicker({ categories, value, onChange, allowNone = true, 
   const cls = (o: string | null | '__create', on = false) => `cpick-item ${on ? 'on' : ''} ${o === active && (q || hi > 0) ? 'hi' : ''}`;
 
   return (
-    <div className="cpick" ref={ref}>
-      <button type="button" className="cpick-btn" onClick={() => (open ? close() : setOpen(true))}>
-        {cur && cur.color !== 'transparent' ? <CatIcon icon={cur.icon} color={cur.color} size={20} /> : <span className="swatch" style={{ borderColor: 'var(--line-strong)' }} />}
-        <span>{cur?.name ?? 'Uncategorized'}</span>
+    <div className={`cpick ${inline ? 'inline' : ''}`} ref={ref} onClick={inline ? (e) => e.stopPropagation() : undefined}>
+      <button type="button" className="cpick-btn" title={inline ? 'Change category' : undefined} onClick={() => (open ? close() : setOpen(true))}>
+        {display ?? <>
+          {cur && cur.color !== 'transparent' ? <CatIcon icon={cur.icon} color={cur.color} size={20} /> : <span className="swatch" style={{ borderColor: 'var(--line-strong)' }} />}
+          <span>{cur?.name ?? 'Uncategorized'}</span>
+        </>}
         <span className="caret">▾</span>
       </button>
       {open && (

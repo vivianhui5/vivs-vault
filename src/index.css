@@ -112,7 +112,7 @@ table { width: 100%; border-collapse: collapse; }
 td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
 td:last-child { padding-right: 0; }
 tr.click { cursor: pointer; }
-tr.click:hover td { background: var(--paper); }
+tr.click:hover td, .tx tr:hover td { background: var(--paper); }
 tr.sel td { background: var(--accent-soft) !important; }
 tr.off td { opacity: 0.5; }
 .tx-date { width: 62px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
@@ -124,7 +124,7 @@ tr.off td { opacity: 0.5; }
 .tx-amt { text-align: right; white-space: nowrap; width: 110px; }
 .tx-edit { width: 40px; text-align: right; padding-left: 4px !important; }
 .edit-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: none; background: none; color: var(--muted); cursor: pointer; }
-.edit-btn:hover, tr.click:hover .edit-btn, tr.sel .edit-btn { color: var(--accent-ink); }
+.edit-btn:hover, tr.click:hover .edit-btn, .tx tr:hover .edit-btn, tr.sel .edit-btn { color: var(--accent-ink); }
 .edit-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tx.compact td { padding: 6px 8px 6px 0; font-size: 13px; }
 .tx.compact .tx-cat { display: none; }
@@ -265,6 +265,10 @@ h4 { margin: 6px 0 -4px; }
   .tx .tx-flags, .tx .tx-card { display: none; }
   .tx .tx-cat { font-size: 0; width: 34px; }
   .tx .tx-cat .cat-icon { font-size: 13px; margin: 0; }
+  /* On a phone the row's category menu opens as a sheet along the bottom, so it isn't cut off. */
+  .tx .tx-cat .cpick-btn { padding: 3px; margin-left: 0; }
+  .tx .tx-cat .cpick-btn .caret { display: none; }
+  .cpick.inline .cpick-menu { position: fixed; left: 10px; right: 10px; bottom: 10px; top: auto; width: auto; max-height: 60vh; font-size: 14px; z-index: 80; box-shadow: 0 -8px 30px rgba(61, 50, 71, 0.18); }
   .tx .tx-date { width: 44px; white-space: normal; }
   .tx-amt { width: auto; }
   .detail { width: 100vw !important; }
@@ -441,3 +445,14 @@ select {
 .stat-sub { display: none; }
 .stat:focus .stat-sub { display: block; position: absolute; top: 100%; left: 0; z-index: 5; margin-top: 4px; padding: 4px 8px; font-size: 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); white-space: nowrap; }
 @media (max-width: 520px) { .stats { gap: 14px; } }
+
+/* Category in a transaction row: looks like text, opens the dropdown on click. */
+.cpick.inline { display: inline-block; max-width: 100%; }
+.cpick.inline .cpick-btn { width: auto; max-width: 100%; border: 1px solid transparent; background: transparent; padding: 3px 6px 3px 4px; margin-left: -4px; gap: 4px; }
+.cpick.inline .cpick-btn:hover, .cpick.inline .cpick-btn:focus-visible { border-color: var(--line-strong); background: var(--paper); }
+.cpick.inline .cpick-btn .caret { opacity: 0; margin-left: 2px; }
+.cpick.inline .cpick-btn:hover .caret, .cpick.inline .cpick-btn:focus-visible .caret { opacity: 1; }
+.cpick.inline .cpick-menu { right: auto; width: 260px; }
+.cpick.inline .cpick-btn > span:not(.caret):not(.swatch) { overflow: visible; text-overflow: clip; }
+.cat-table td:last-child { padding-right: 14px; }
+.cat-table td:first-child { padding-left: 8px; }

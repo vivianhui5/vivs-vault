@@ -34,7 +34,9 @@ export function Login({ auth, onDone }: { auth: AuthState; onDone: () => void })
         No login has been set up yet. On your computer, run <code>npm run owner:setup</code> against this server’s database, then come back.
       </p>
     );
-    if (enrolling && !auth.enrollOpen) return (
+    // Only for the very first passkey: adding another device checks its code when you submit,
+    // since the code is made on your other device after this page has loaded.
+    if (auth.needsPasskey && !auth.enrollOpen) return (
       <p className="muted small">
         Your setup code has expired or was already used. Run <code>npm run owner:setup</code> again for a fresh one.
       </p>
