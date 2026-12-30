@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChartPie, House, Landmark, Lock, PiggyBank, ReceiptText, RefreshCw, Settings, Wallet } from 'lucide-react';
+import { ChartPie, House, Landmark, Gauge, Lock, ReceiptText, RefreshCw, Settings, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { VaultProvider, useVault } from './store';
 import type { Initial } from './store';
@@ -28,7 +28,7 @@ const GROUPS: { label: string; icon: LucideIcon; pages: [string, string][] }[] =
   { label: 'Home', icon: House, pages: [['', 'Home']] },
   { label: 'Transactions', icon: ReceiptText, pages: [['transactions', 'Transactions']] },
   { label: 'Spending', icon: ChartPie, pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions']] },
-  { label: 'Budgets', icon: PiggyBank, pages: [['budgets', 'Budgets'], ['buckets', 'Buckets']] },
+  { label: 'Budgets', icon: Gauge, pages: [['budgets', 'Budgets'], ['buckets', 'Buckets']] },
   { label: 'Income', icon: Wallet, pages: [['income', 'Income'], ['savings', 'Savings']] },
   { label: 'Settings', icon: Settings, pages: [['categories', 'Categories'], ['rules', 'Rules']] },
   { label: 'Accounts', icon: Landmark, pages: [['accounts', 'Accounts'], ['net-worth', 'Net worth']] },
