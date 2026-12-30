@@ -115,6 +115,7 @@ export function validState(key: StateKey, v: unknown): boolean {
 
 export const MANUAL_ID = /^manual-[a-z0-9-]{4,40}$/;
 export const CASH_ACCOUNT = 'manual-cash';
+export const PARENTS_ACCOUNT = 'manual-parents';
 
 export function cleanManualTx(b: unknown) {
   const x = b as Record<string, unknown> | null;
@@ -134,6 +135,12 @@ export async function addManualTx(db: Db, t: NonNullable<ReturnType<typeof clean
     await db.query(
       `insert into accounts (id, item_id, institution, name, mask, type, balance, color)
        values ($1, null, 'Cash', 'Cash', '', 'checking', 0, '#B9D7A8') on conflict (id) do nothing`, [CASH_ACCOUNT]);
+  }
+  if (t.accountId === PARENTS_ACCOUNT) {
+    // Your parents paying from an account you don't connect: kept apart like their card.
+    await db.query(
+      `insert into accounts (id, item_id, institution, name, mask, type, balance, color, is_parent)
+       values ($1, null, 'Parents', 'Parents (other)', '', 'credit', 0, '#C9C1D3', true) on conflict (id) do nothing`, [PARENTS_ACCOUNT]);
   }
   const [acct] = await db.query('select id from accounts where id = $1', [t.accountId]);
   if (!acct) return false;

@@ -29,7 +29,7 @@ export function Rules({ from }: { from?: string }) {
   });
   const [applied, setApplied] = useState<string | null>(null);
   const catName = (id?: string) => data.categories.find((c) => c.id === id)?.name ?? '—';
-  const acctName = (id: string) => { const a = data.accounts.find((x) => x.id === id); return a ? (a.isParent ? 'Parents' : `${a.institution} ··${a.mask}`) : id; };
+  const acctName = (id: string) => { const a = data.accounts.find((x) => x.id === id); return a ? (a.isParent ? (a.mask ? 'Parents' : a.name) : `${a.institution} ··${a.mask}`) : id; };
 
   return (
     <>
@@ -89,7 +89,7 @@ export function RuleEditor({ rule, onClose, onApplied }: { rule: Rule; onClose: 
           ) : <span className="muted op">is</span>}
           {c.field === 'account' ? (
             <select value={c.value} onChange={(e) => setCond(i, { value: e.target.value })}>
-              {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.isParent ? 'Parents' : a.institution} ··{a.mask}</option>)}
+              {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.isParent ? 'Parents' : a.institution}{a.mask ? ` ··${a.mask}` : ''}</option>)}
             </select>
           ) : c.field === 'direction' ? (
             <select value={c.value} onChange={(e) => setCond(i, { value: e.target.value })}>

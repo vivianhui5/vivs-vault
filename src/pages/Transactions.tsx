@@ -109,7 +109,7 @@ export function Transactions() {
         </select>
         <select aria-label="Card" value={acct} onChange={(e) => setAcct(e.target.value)}>
           <option value="">All cards & accounts</option>
-          {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.isParent ? 'Parents' : a.institution} {a.name.split(' ')[0]} ··{a.mask}</option>)}
+          {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.isParent && !a.mask ? a.name : `${a.isParent ? 'Parents' : a.institution} ${a.name.split(' ')[0]}${a.mask ? ` ··${a.mask}` : ''}`}</option>)}
         </select>
         {filtered && <button className="btn ghost" onClick={clear}>Clear</button>}
       </div>

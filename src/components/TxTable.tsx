@@ -13,7 +13,7 @@ export const TRANSFER_COLOR = '#E6E1EC';
 
 export function cardLabel(acct?: { institution: string; name: string; mask: string; isParent?: boolean }): string {
   if (!acct) return '';
-  if (acct.isParent) return `Parents ··${acct.mask}`;
+  if (acct.isParent) return acct.mask ? `Parents ··${acct.mask}` : acct.name;
   if (!acct.mask) return acct.name;
   const short: Record<string, string> = { 'Bank of America': 'BofA', 'Capital One': 'Cap One', 'Charles Schwab': 'Schwab' };
   return `${short[acct.institution] ?? acct.institution} ${acct.name.split(' ')[0]} ··${acct.mask}`;
