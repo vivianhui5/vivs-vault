@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { Ban, ChevronRight, Undo2, X } from 'lucide-react';
 import { CatIcon } from '../components/CatIcon';
 import { useVault } from '../store';
-import { DAY, parse, shortDate, today } from '../logic/dates';
+import { DAY, iso, parse, shortDate, today } from '../logic/dates';
 import { FREQ_OPTIONS, findRecurring, withFreq } from '../logic/subscriptions';
 import type { Freq, Recurring } from '../logic/subscriptions';
 import { sum } from '../logic/selectors';
@@ -26,7 +26,8 @@ export function Subscriptions() {
   const freqs = data.prefs?.recurringFreq ?? {};
   // A schedule you picked wins over the guess.
   const all = findRecurring(data.transactions, data.categories, data.accounts, now)
-    .map((r) => (freqs[r.key] ? withFreq(r, freqs[r.key] as Freq, now) : r));
+    .map((r) => (freqs[r.key] ? withFreq(r, freqs[r.key] as Freq, now) : r))
+    .sort((a, b) => a.next.localeCompare(b.next));
   const hidden = new Set(data.prefs?.hiddenRecurring ?? []);
   const cancelled = data.prefs?.cancelledRecurring ?? {};
   // Marked cancelled counts as stopped until a newer charge shows up.
@@ -36,7 +37,9 @@ export function Subscriptions() {
   const subs = active.filter((r) => r.isSubscription);
   const bills = active.filter((r) => !r.isSubscription);
   const stopped = visible.filter((r) => r.stopped);
-  const nextUp = active[0];
+  // The soonest charge still to come (a late one isn't "next").
+  const todayIso = iso(now);
+  const nextUp = active.find((r) => r.next >= todayIso);
 
   // ✕ removes it for good: it never comes back.
   const hide = (key: string) => dispatch({ type: 'setPrefs', patch: { hiddenRecurring: [...new Set([...hidden, key])] } });
@@ -112,7 +115,7 @@ export function Subscriptions() {
       <div className="stats">
         <Stat label="Per month" value={money(sum(active.map((r) => r.monthly)))} sub={`${active.length} active · ${money(sum(subs.map((r) => r.monthly)))} subscriptions`} />
         <Stat label="Per year" value={money(sum(active.map((r) => r.yearly)))} />
-        <Stat label="Next charge" value={nextUp ? shortDate(nextUp.next) : '—'} sub={nextUp ? `${nextUp.name} · ${money2(nextUp.amount)}` : undefined} />
+        <Stat label={nextUp ? `Next charge · ${nextUp.name}` : 'Next charge'} value={nextUp ? shortDate(nextUp.next) : '—'} sub={nextUp ? `${nextUp.name} · ${money2(nextUp.amount)}` : undefined} />
       </div>
 
       {subs.length > 0 && <Section title="Subscriptions">{table(subs)}</Section>}

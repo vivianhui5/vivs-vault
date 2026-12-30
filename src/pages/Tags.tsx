@@ -101,12 +101,12 @@ export function Tags() {
               </div>
             ))}
           </div>
-          <Section
-            title={sel ? `#${sel.tag} · ${sel.txs.length} transaction${sel.txs.length === 1 ? '' : 's'}` : 'Pick a tag to see its transactions'}
-            right={sel ? <button className="btn ghost small" onClick={() => setOpen(null)}>Close</button> : <span className="muted small">{periodLabel} · refunds subtract</span>}
-          >
-            {sel ? <TxTable rows={sel.txs} /> : null}
-          </Section>
+          {sel && (
+            <Section title={`#${sel.tag} · ${sel.txs.length} transaction${sel.txs.length === 1 ? '' : 's'}`}
+              right={<button className="btn ghost small" onClick={() => setOpen(null)}>Close</button>}>
+              <TxTable rows={sel.txs} />
+            </Section>
+          )}
         </>
       ) : (
         s || range ? <p className="muted lede">No tagged spending {s ? `matching “${q.trim()}”` : ''} {range ? `in ${periodLabel}` : ''}.</p> : <p className="muted lede">No tags yet. Open a transaction with ⋮ and add a tag, like <b>japan-trip</b>, to group spending across categories. Rules can add tags for you too.</p>
