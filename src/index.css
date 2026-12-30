@@ -408,6 +408,7 @@ select {
 .trend { display: block; }
 .trend-grid { stroke: var(--line); stroke-width: 1; }
 .trend-avg { stroke: var(--muted); stroke-width: 1.5; opacity: .7; }
+.trend-avg-label { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 .trend-axis { font: 11px var(--mono); fill: var(--muted); }
 .trend-axis.sel { fill: var(--accent-ink); font-weight: 600; }
 .trend-bar.click { cursor: pointer; }
@@ -528,3 +529,29 @@ select {
 .cat-list-group { width: 30%; }
 .cat-list-count { width: 80px; }
 @media (max-width: 760px) { .cat-list-group, .cat-list-count { display: none; } }
+
+/* Wide screens: a step bigger text, and use the width so less has to scroll. */
+@media (min-width: 1100px) {
+  html, body { font-size: 15px; }
+  .small, .more, .btn.small, .stack-list th { font-size: 13px; }
+  .btn, .check, .tx.compact td, .toast { font-size: 14px; }
+  .stat-label, .section-head h2, h4, .cpick-group { font-size: 14px; }
+  .subnav a { font-size: 15px; }
+  .page-head h1 { font-size: 26px; }
+  .trend-axis { font-size: 12px; }
+  .main { max-width: 1500px; padding: 24px 44px 60px; }
+
+  /* Home: stats stacked on the left, the monthly chart beside them. */
+  .home-top { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 40px; align-items: start; margin-bottom: 26px; }
+  .home-top .stats { grid-auto-flow: row; grid-template-columns: 1fr; gap: 16px; margin: 0; padding-top: 6px; }
+  .home-top .section { margin-bottom: 0; }
+  .home-top .trend-axis { font-size: 15px; }
+
+  /* Spending: a smaller pie leaves room for the list beside it. */
+  .pie-wrap > .pie { max-width: 360px; }
+
+  /* Accounts: groups side by side. */
+  .acct-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+  .acct-groups .acct-rows td { white-space: nowrap; }
+  .acct-groups .acct-rows td:first-child { overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 55%; }
+}

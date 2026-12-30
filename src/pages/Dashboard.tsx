@@ -54,19 +54,21 @@ export function Dashboard() {
           </>
         }
       />
-      <div className="stats">
-        <Stat label="Take-home" value={money(flow.totalIncome)} sub={flow.taxes > 0 ? `~${money(flow.taxes)} est. taxes` : undefined} />
-        <Stat label="Spent" value={money(flow.totalSpend + flow.totalParents)} sub={withParents ? `incl. ${money(flow.totalParents)} parents` : 'parents not included'} />
-        <Stat label="Left over" value={money(flow.leftOver)} tone={flow.leftOver < 0 ? 'neg' : 'pos'} sub={flow.saving > 0 ? `after ${money(flow.saving)} invested` : undefined} />
+      <div className="home-top">
+        <div className="stats">
+          <Stat label="Take-home" value={money(flow.totalIncome)} sub={flow.taxes > 0 ? `~${money(flow.taxes)} est. taxes` : undefined} />
+          <Stat label="Spent" value={money(flow.totalSpend + flow.totalParents)} sub={withParents ? `incl. ${money(flow.totalParents)} parents` : 'parents not included'} />
+          <Stat label="Left over" value={money(flow.leftOver)} tone={flow.leftOver < 0 ? 'neg' : 'pos'} sub={flow.saving > 0 ? `after ${money(flow.saving)} invested` : undefined} />
+        </div>
+        <Section title="Spending by month" right={withParents ? <span className="trend-key"><i style={{ background: '#C9B6F0' }} />You <i style={{ background: '#E58BB5' }} />Parents</span> : undefined}>
+          <SpendTrend points={points} onPick={pick} />
+        </Section>
       </div>
 
       <Section title="Cash flow" right={<Check checked={withParents} onChange={setWithParents} label="Include parents" />}>
-        <Sankey flow={flow} />
+        <Sankey flow={flow} height={380} />
       </Section>
 
-      <Section title="Spending by month" right={withParents ? <span className="trend-key"><i style={{ background: '#C9B6F0' }} />You <i style={{ background: '#E58BB5' }} />Parents</span> : undefined}>
-        <SpendTrend points={points} onPick={pick} />
-      </Section>
     </>
   );
 }

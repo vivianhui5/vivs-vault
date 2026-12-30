@@ -172,6 +172,7 @@ export function Accounts() {
         </Section>
       )}
 
+      <div className="acct-groups">
       {GROUPS.map((g) => {
         const accts = data.accounts.filter((a) => a.type === g.type);
         if (!accts.length) return null;
@@ -203,6 +204,7 @@ export function Accounts() {
           </Section>
         );
       })}
+      </div>
 
       {remote && !data.accounts.length && (
         <p className="muted lede">

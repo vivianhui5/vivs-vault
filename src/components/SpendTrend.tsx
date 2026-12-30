@@ -28,7 +28,7 @@ export function SpendTrend({ points, onPick }: { points: TrendPoint[]; onPick?: 
       {avg > 0 && (
         <g>
           <line x1={PAD_L} x2={W} y1={y(avg)} y2={y(avg)} className="trend-avg" />
-          <text x={W - 4} y={y(avg) - 5} textAnchor="end" className="trend-axis">avg {short(avg)}</text>
+          <text x={W - 4} y={y(avg) - 5} textAnchor="end" className="trend-axis trend-avg-label">avg {short(avg)}</text>
         </g>
       )}
       {points.map((p, i) => {
