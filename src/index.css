@@ -436,7 +436,7 @@ select {
 
 /* Category in a transaction row: looks like text, opens the dropdown on click. */
 .cpick.inline { display: inline-block; max-width: 100%; }
-.cpick.inline .cpick-btn { width: auto; max-width: 100%; border: 1px solid transparent; background: transparent; padding: 3px 6px 3px 4px; margin-left: -4px; gap: 4px; }
+.cpick.inline .cpick-btn { width: auto; max-width: 100%; border: 1px solid transparent; background: transparent; padding: 3px 6px 3px 4px; margin-left: -4px; gap: 9px; }
 .cpick.inline .cpick-btn:hover, .cpick.inline .cpick-btn:focus-visible { border-color: transparent; background: transparent; outline: none; }
 .cpick.inline .cpick-btn .caret { opacity: 0; margin-left: 2px; }
 .cpick.inline .cpick-btn:hover .caret, .cpick.inline .cpick-btn:focus-visible .caret { opacity: 1; }
@@ -541,17 +541,21 @@ select {
   .trend-axis { font-size: 12px; }
   .main { max-width: 1500px; padding: 24px 44px 60px; }
 
-  /* Home: stats stacked on the left, the monthly chart beside them. */
-  .home-top { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 40px; align-items: start; margin-bottom: 26px; }
-  .home-top .stats { grid-auto-flow: row; grid-template-columns: 1fr; gap: 16px; margin: 0; padding-top: 6px; }
-  .home-top .section { margin-bottom: 0; }
-  .home-top .trend-axis { font-size: 15px; }
-
-  /* Spending: a smaller pie leaves room for the list beside it. */
-  .pie-wrap > .pie { max-width: 360px; }
+  /* Spending: tight category rows so the pie can take the height. */
+  .pie-wrap > .pie { max-width: 440px; }
 
   /* Accounts: groups side by side. */
   .acct-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
   .acct-groups .acct-rows td { white-space: nowrap; }
   .acct-groups .acct-rows td:first-child { overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 55%; }
 }
+
+/* Desktop: a narrower name column (long names truncate, full name on hover) so the category sits closer. */
+@media (min-width: 761px) {
+  .tx:not(.compact) .tx-name { width: 200px; max-width: 200px; min-width: 0; }
+  .tx:not(.compact) .tx-name > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Spending: tight rows beside the pie, since there are many categories. */
+.pie-wrap .cat-table td { padding-top: 3px; padding-bottom: 3px; font-size: 13px; }
+.pie-wrap .cat-table .cat-icon { transform: scale(.85); }

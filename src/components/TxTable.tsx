@@ -46,7 +46,7 @@ export function TxTable({ rows, selected, onSelect, compact }: { rows: Transacti
             <tr key={t.id} className={selected === t.id ? 'sel' : ''}>
               <td className="tx-date num">{shortDate(t.date)}</td>
               <td className="tx-name">
-                <div>{t.name}</div>
+                <div title={t.name}>{t.name}</div>
                 {!compact && <div className="tx-sub">{cardLabel(acct)}</div>}
               </td>
               {compact && <td className="tx-card">{cardLabel(acct)}</td>}
