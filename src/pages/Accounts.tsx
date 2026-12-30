@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { PALETTE } from '../data/seed';
 import { ChevronRight } from 'lucide-react';
 import { usePlaidLink } from 'react-plaid-link';
 import type { AccountType } from '../types';
@@ -9,6 +11,21 @@ import type { Passkey } from '../api';
 import { money2, money } from '../logic/format';
 import { PageHead, Section, Stat, Chip } from '../components/ui';
 import { sum } from '../logic/selectors';
+
+/** Each bank keeps one color: a soft version of its brand color when we know it, otherwise one picked from its name. */
+const BANK_COLORS: [RegExp, string][] = [
+  [/bank of america|bofa/i, '#E58B8B'], [/chase/i, '#8FA8E8'], [/capital one/i, '#F2A27E'], [/schwab/i, '#7CCBD6'],
+  [/american express|amex/i, '#8EC3EC'], [/discover/i, '#F6B48F'], [/wells fargo/i, '#EAC86A'], [/citi/i, '#7FB7E6'],
+  [/fidelity/i, '#86CFB3'], [/vanguard/i, '#D49A9A'], [/marcus|goldman/i, '#B9A6E0'], [/venmo/i, '#8CC8F0'],
+  [/robinhood/i, '#A8D98C'], [/ally/i, '#C9A0DC'], [/sofi/i, '#8FC9E0'], [/apple/i, '#C9C1D3'],
+];
+function bankColor(name: string): string {
+  const known = BANK_COLORS.find(([re]) => re.test(name));
+  if (known) return known[1];
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
 
 const GROUPS: { type: AccountType; label: string }[] = [
   { type: 'checking', label: 'Cash' },
@@ -128,9 +145,10 @@ export function Accounts() {
               const isOpen = openItems.has(it.item_id);
               const total = sum(mine.filter((a) => !a.isParent).map((a) => a.balance));
               return (
-                <div key={it.item_id} className={`bank-tile ${it.status === 'ok' ? '' : 'bad'}`}>
+                <div key={it.item_id} className={`bank-tile ${it.status === 'ok' ? '' : 'bad'}`}
+                  style={{ '--bank': bankColor(it.institution_name) } as CSSProperties}>
                   <button type="button" className="bank-tile-head" onClick={() => toggleItem(it.item_id)} aria-expanded={isOpen}>
-                    <span className="bank-tile-name">{it.institution_name}</span>
+                    <span className="bank-tile-name"><span className="bank-dot" />{it.institution_name}</span>
                     <span className={`bank-tile-bal num ${total < 0 ? 'neg' : ''}`}>{money(total)}</span>
                     <span className="muted small bank-tile-count">
                       <ChevronRight size={14} strokeWidth={2} className={`chev ${isOpen ? 'open' : ''}`} />

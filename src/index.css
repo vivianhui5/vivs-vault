@@ -388,8 +388,7 @@ select {
 .chev.open { transform: rotate(90deg); }
 /* Bank connections as tiles; accounts inside open with the arrow. */
 .bank-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; align-items: start; }
-.bank-tile { background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--accent); display: flex; flex-direction: column; min-width: 0; }
-.bank-tile.bad { border-top-color: var(--neg); }
+.bank-tile { --bank: var(--accent); background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--bank); display: flex; flex-direction: column; min-width: 0; }
 .bank-tile-head { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 8px; }
 .bank-tile-name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bank-tile-bal { font-size: 24px; font-weight: 600; }
@@ -521,3 +520,5 @@ select {
 .tx-searchrow { margin-bottom: 10px; } .tx-searchrow .tx-search { margin-bottom: 0; }
 @media (max-width: 760px) { .detail { z-index: 50; } .drawer-wrap { z-index: 50; } .modal-wrap { z-index: 60; } }
 @media (max-width: 760px) { .budgets .b-name { width: auto; padding-right: 8px; } }
+.bank-tile-head { background: color-mix(in srgb, var(--bank) 12%, transparent); }
+.bank-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bank); margin-right: 7px; vertical-align: 1px; }
