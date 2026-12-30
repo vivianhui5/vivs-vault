@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { ChartPie, House, Landmark, ListChecks, Lock, ReceiptText, RefreshCw, Wallet } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { VaultProvider, useVault } from './store';
 import type { Initial } from './store';
 import { fetchVault, loadDemo, logout, session } from './api';
@@ -22,13 +23,13 @@ import { Savings } from './pages/Savings';
 import { Subscriptions } from './pages/Subscriptions';
 
 /** Six tabs. Related pages sit under one tab, with small tabs across the top. */
-const GROUPS: { label: string; pages: [string, string][] }[] = [
-  { label: 'Home', pages: [['', 'Home']] },
-  { label: 'Transactions', pages: [['transactions', 'Transactions']] },
-  { label: 'Spending', pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions'], ['budgets', 'Budgets'], ['buckets', 'Buckets']] },
-  { label: 'Income', pages: [['income', 'Income'], ['savings', 'Savings']] },
-  { label: 'Rules', pages: [['rules', 'Rules']] },
-  { label: 'Accounts', pages: [['accounts', 'Accounts'], ['net-worth', 'Net worth']] },
+const GROUPS: { label: string; icon: LucideIcon; pages: [string, string][] }[] = [
+  { label: 'Home', icon: House, pages: [['', 'Home']] },
+  { label: 'Transactions', icon: ReceiptText, pages: [['transactions', 'Transactions']] },
+  { label: 'Spending', icon: ChartPie, pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions'], ['budgets', 'Budgets'], ['buckets', 'Buckets']] },
+  { label: 'Income', icon: Wallet, pages: [['income', 'Income'], ['savings', 'Savings']] },
+  { label: 'Rules', icon: ListChecks, pages: [['rules', 'Rules']] },
+  { label: 'Accounts', icon: Landmark, pages: [['accounts', 'Accounts'], ['net-worth', 'Net worth']] },
 ];
 const groupOf = (path: string) => GROUPS.find((g) => g.pages.some(([p]) => p === path)) ?? GROUPS[0];
 
@@ -108,6 +109,25 @@ function SideFoot({ onSignOut }: { onSignOut: () => void }) {
   );
 }
 
+/** Phones only: the logo, plus Sync and Lock, which live in the sidebar on a computer. */
+function TopBar({ onSignOut }: { onSignOut: () => void }) {
+  const { remote } = useVault();
+  return (
+    <div className="topbar">
+      <a className="logo" href="#/"><span className="logo-mark" />Viv’s Vault</a>
+      {remote && (
+        <span className="topbar-actions">
+          <button className="icon-btn" aria-label="Sync now" onClick={() => remote.sync().catch(() => {})}
+            disabled={!remote.plaidConfigured || !remote.items.length || remote.syncing}>
+            <RefreshCw size={18} strokeWidth={1.8} className={remote.syncing ? 'spin' : ''} />
+          </button>
+          <button className="icon-btn" aria-label="Lock" onClick={onSignOut}><Lock size={18} strokeWidth={1.8} /></button>
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Shell({ onSignOut }: { onSignOut: () => void }) {
   const [path, q] = useHash();
   return (
@@ -116,11 +136,13 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         <nav className="side">
           <a className="logo" href="#/"><span className="logo-mark" />Viv’s Vault</a>
           {GROUPS.map((g) => (
-            <a key={g.label} href={`#/${g.pages[0][0]}`} className={groupOf(path) === g ? 'on' : ''}>{g.label}</a>
+            <a key={g.label} href={`#/${g.pages[0][0]}`} className={groupOf(path) === g ? 'on' : ''} aria-current={groupOf(path) === g ? 'page' : undefined}>
+              <g.icon size={18} strokeWidth={1.8} aria-hidden /><span>{g.label === 'Transactions' ? <><span className="long">Transactions</span><span className="short">Activity</span></> : g.label}</span>
+            </a>
           ))}
           <SideFoot onSignOut={onSignOut} />
         </nav>
-        <main className="main"><SubNav path={path} /><PageBoundary key={path}>{window.location.pathname === '/plaid-oauth' ? <PlaidOAuthReturn /> : <Page path={path} q={q} />}</PageBoundary></main>
+        <main className="main"><TopBar onSignOut={onSignOut} /><SubNav path={path} /><PageBoundary key={path}>{window.location.pathname === '/plaid-oauth' ? <PlaidOAuthReturn /> : <Page path={path} q={q} />}</PageBoundary></main>
       </div>
     </TxDrawerProvider>
   );

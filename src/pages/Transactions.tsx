@@ -7,7 +7,7 @@ import { TransactionDetail } from '../components/TransactionDetail';
 import { CategoryPicker } from '../components/CategoryPicker';
 import { iso, today } from '../logic/dates';
 import { AddTxModal } from '../components/AddTxModal';
-import { Plus } from 'lucide-react';
+import { Plus, SlidersHorizontal } from 'lucide-react';
 
 type TxType = '' | 'spending' | 'income' | 'refund' | 'transfer' | 'split' | 'ignored' | 'hidden';
 type DateRange = '' | 'month' | 'last-month' | '3m' | 'year' | 'custom';
@@ -57,6 +57,7 @@ export function Transactions() {
   const [sel, setSel] = useState<string | null>(null);
   const [limit, setLimit] = useState(150);
   const [adding, setAdding] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -74,6 +75,7 @@ export function Transactions() {
   }, [data, q, acct, cat, type, date, from, to]);
 
   const filtered = !!(q || acct || cat !== '__any' || type || date);
+  const activeCount = [acct, cat !== '__any', type, date].filter(Boolean).length;
   const clear = () => { setQ(''); setAcct(''); setCat('__any'); setType(''); setDate(''); setFrom(''); setTo(''); };
   const tx = data.transactions.find((t) => t.id === sel);
 
@@ -84,8 +86,14 @@ export function Transactions() {
         <button className="btn" onClick={() => setAdding(true)}><Plus size={15} /> Add transaction</button>
       </>} />
       {adding && <AddTxModal onClose={() => setAdding(false)} onAdded={(id) => { clear(); setSel(id); }} />}
-      <input className="search tx-search" placeholder="Search merchant, note or #tag" value={q} onChange={(e) => { setQ(e.target.value); setLimit(150); }} />
-      <div className="toolbar">
+      <div className="tx-searchrow">
+        <input className="search tx-search" placeholder="Search merchant, note or #tag" value={q} onChange={(e) => { setQ(e.target.value); setLimit(150); }} />
+        {/* Phones fold the filters away behind this button. */}
+        <button className={`btn filters-btn ${showFilters ? 'on' : ''}`} onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
+          <SlidersHorizontal size={16} /> Filters{activeCount ? ` · ${activeCount}` : ''}
+        </button>
+      </div>
+      <div className={`toolbar tx-toolbar ${showFilters ? 'open' : ''}`}>
         <div className="filter-cat">
           <CategoryPicker categories={[{ id: '__any', name: 'All categories', kind: 'expense', group: 'Show', color: 'transparent', amount: null, period: 'monthly', rollover: false, isBucket: false }, ...data.categories]} value={cat} onChange={setCat} />
         </div>

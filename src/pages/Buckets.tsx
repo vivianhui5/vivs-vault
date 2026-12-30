@@ -5,7 +5,7 @@ import { newId, useVault } from '../store';
 import { today } from '../logic/dates';
 import { bucketProgress, sum, yearRange, counts } from '../logic/selectors';
 import { inWindow } from '../logic/dates';
-import { money, pct } from '../logic/format';
+import { money } from '../logic/format';
 import { PageHead, Section, Stat } from '../components/ui';
 import { blankCategory } from '../components/CategoryEditor';
 import { CategoryDrawer, MoreButton } from '../components/CategoryDrawer';
@@ -50,11 +50,10 @@ export function Buckets() {
               <div className="bucket-info">
                 <div className="bucket-name">{p.cat.name}</div>
                 <div className="bucket-num num">{money(p.left)}<span className="muted"> left</span></div>
-                <div className="muted small num">{money(p.spent)} of {money(p.goal)} used · {pct(p.pct)}</div>
+                <div className="muted small num">{money(p.spent)} of {money(p.goal)} used</div>
               </div>
               <span className="bucket-more"><MoreButton label={`Edit ${p.cat.name}`} onClick={() => setEdit(p.cat)} /></span>
             </div>
-            <div className="muted small">{p.pct <= p.pace ? '✦ On track' : 'Ahead of pace'} · {money(p.monthly)}/mo</div>
           </div>
         ))}
       </div>
