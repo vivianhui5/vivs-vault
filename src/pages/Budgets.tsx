@@ -3,8 +3,8 @@ import { ChevronRight } from 'lucide-react';
 import { CatIcon } from '../components/CatIcon';
 import type { Category } from '../types';
 import { newId, useVault } from '../store';
-import { daysLeft, PERIOD_SHORT, shortDate, today, addDays, iso } from '../logic/dates';
-import { budgetProgress, budgetRows, sum } from '../logic/selectors';
+import { daysLeft, monthName, PERIOD_SHORT, shortDate, today, addDays, iso } from '../logic/dates';
+import { budgetProgress, budgetRows, spendOf, sum } from '../logic/selectors';
 import { money } from '../logic/format';
 import { Bar, Check, PageHead, Section, Stat } from '../components/ui';
 import { useIncludeParents } from '../hooks/useIncludeParents';
@@ -27,6 +27,12 @@ export function Budgets() {
   const progress = spend.filter((c) => c.amount).map((c) => budgetProgress(data, c, now, withParents));
   const monthly = (c: Category) => (c.amount ?? 0) * ({ weekly: 52 / 12, biweekly: 26 / 12, monthly: 1, yearly: 1 / 12 })[c.period];
   const over = progress.filter((p) => p.pct > 1).length;
+  // The month as a whole: every budget turned into a monthly amount (a $30 weekly budget is $130 a month,
+  // a $1,200 yearly one $100), against what those categories spent this calendar month.
+  const budgeted = spend.filter((c) => c.amount);
+  const monthBudget = sum(budgeted.map(monthly));
+  const monthSpent = sum(budgeted.map((c) => sum(budgetRows(data, c.id, monthRange(now), withParents).map(spendOf))));
+  const diff = monthBudget - monthSpent;
 
   return (
     <>
@@ -35,9 +41,10 @@ export function Budgets() {
         <button className="btn" onClick={() => setEdit(blankCategory(newId('cat'), 'expense'))}>New category</button>
       </>} />
       <div className="stats">
-        <Stat label="Budgeted / month" value={money(sum(spend.map(monthly)))} />
-        <Stat label="Categories" value={String(spend.length)} />
-        <Stat label="Over budget" value={String(over)} tone={over ? 'neg' : undefined} />
+        <Stat label="Budgeted / month" value={money(monthBudget)} />
+        <Stat label={`${diff >= 0 ? 'Under' : 'Over'} budget · ${monthName(now)}`} value={money(Math.abs(diff))}
+          tone={diff >= 0 ? 'pos' : 'neg'} sub={`${money(monthSpent)} of ${money(monthBudget)} spent`} />
+        <Stat label="Categories over" value={String(over)} tone={over ? 'neg' : undefined} />
       </div>
       {groups.map((g) => (
         <Section key={g} title={g}>
