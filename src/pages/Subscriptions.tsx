@@ -104,7 +104,7 @@ export function Subscriptions() {
       {stopped.length > 0 && <Section title="Stopped" right={<span className="muted small">no charge since it was due</span>}>{table(stopped, true)}</Section>}
 
       <p className="muted small lede">
-        Found automatically from charges that repeat on a schedule at a steady price. Tap ✕ on anything that isn’t one.
+        Found automatically from charges that repeat on a schedule at a steady price, plus anything you tag #subscription or put in Subscriptions. Tap ✕ on anything that isn’t one.
         {hiddenList.length > 0 && <> <button className="linkish" onClick={() => setShowHidden(!showHidden)}>{showHidden ? 'Hide' : 'Show'} {hiddenList.length} hidden</button></>}
       </p>
       {showHidden && hiddenList.length > 0 && <Section title="Hidden">{table(hiddenList, true)}</Section>}

@@ -128,7 +128,7 @@ tr.off td { opacity: 0.5; }
 .edit-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tx.compact td { padding: 6px 8px 6px 0; font-size: 13px; }
 .tx.compact .tx-cat { display: none; }
-.budgets .b-name { width: 190px; }
+.budgets .b-name { width: 240px; white-space: nowrap; padding-right: 16px; }
 .budgets .b-bar { width: 22%; }
 .budgets .b-period { white-space: nowrap; }
 .budgets td.num, .budgets td.small { white-space: nowrap; }
@@ -520,3 +520,4 @@ select {
 }
 .tx-searchrow { margin-bottom: 10px; } .tx-searchrow .tx-search { margin-bottom: 0; }
 @media (max-width: 760px) { .detail { z-index: 50; } .drawer-wrap { z-index: 50; } .modal-wrap { z-index: 60; } }
+@media (max-width: 760px) { .budgets .b-name { width: auto; padding-right: 8px; } }

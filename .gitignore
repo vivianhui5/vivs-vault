@@ -34,3 +34,6 @@ dist-ssr
 *.sqlite
 pglite/
 .neon
+
+# Temporary local preview config
+vite.demo.local.ts

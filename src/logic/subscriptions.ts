@@ -63,6 +63,11 @@ export function rawKey(t: Transaction): string {
   return w.length >= 3 ? w : '';
 }
 
+/** You marked it yourself: tagged #subscription, or put in your Subscriptions category. */
+let subCats = new Set<string>(['subscriptions']);
+const marked = (t: Transaction) =>
+  (t.tags ?? []).some((g) => /^subscriptions?$/i.test(g)) || (!!t.categoryId && subCats.has(t.categoryId));
+
 function detect(key: string, list: Transaction[], now: Date, name?: string): Recurring | null {
   if (list.length < 2) return null;
   const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
@@ -100,13 +105,14 @@ function detect(key: string, list: Transaction[], now: Date, name?: string): Rec
     last: latest.date,
     next: iso(next),
     stopped: overdue > Math.max(7, f.slack * 2),
-    isSubscription: categoryId === 'subscriptions' || amount <= 100,
+    isSubscription: categoryId === 'subscriptions' || amount <= 100 || list.some(marked),
     txIds: list.map((t) => t.id),
   };
 }
 
 export function findRecurring(txs: Transaction[], cats: Category[], accounts: Account[], now = today()): Recurring[] {
   const parentAccts = new Set(accounts.filter((a) => a.isParent).map((a) => a.id));
+  subCats = new Set(['subscriptions', ...cats.filter((c) => /^subscriptions?$/i.test(c.name.trim())).map((c) => c.id)]);
   const eligible = txs.filter((t) => t.amount < 0 && !t.pending && counts(t) && !parentAccts.has(t.accountId) && catKind(t, cats) === 'expense');
 
   // First by the merchant name.
@@ -140,5 +146,38 @@ export function findRecurring(txs: Transaction[], cats: Category[], accounts: Ac
     for (let i = out.length - 1; i >= 0; i--) if (out[i].txIds.some((id) => ids.has(id))) out.splice(i, 1);
     out.push(r);
   }
+  // Last, anything you marked as a subscription that the pattern check didn't pick up
+  // (only one charge so far, or an uneven schedule). These assume monthly unless the dates say otherwise.
+  const taken = new Set(out.flatMap((r) => r.txIds));
+  const mine = new Map<string, Transaction[]>();
+  for (const t of eligible) {
+    if (taken.has(t.id) || !marked(t)) continue;
+    const k = merchantKey(t) || rawKey(t);
+    if (k) mine.set(k, [...(mine.get(k) ?? []), t]);
+  }
+  for (const [k, list] of mine) out.push(detect(`tag:${k}`, list, now) ?? assumeMonthly(`tag:${k}`, list, now));
   return out.sort((a, b) => a.next.localeCompare(b.next));
+}
+
+function assumeMonthly(key: string, list: Transaction[], now: Date): Recurring {
+  const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+  const latest = sorted[sorted.length - 1];
+  const amount = spendOf(latest);
+  const next = addMonths(parse(latest.date), 1);
+  return {
+    key,
+    name: latest.name || latest.rawName,
+    categoryId: latest.categoryId,
+    accountId: latest.accountId,
+    freq: 'monthly',
+    amount,
+    monthly: amount,
+    yearly: amount * 12,
+    last: latest.date,
+    next: iso(next),
+    // Two missed months with nothing new: probably cancelled.
+    stopped: (now.getTime() - next.getTime()) / DAY > 35,
+    isSubscription: true,
+    txIds: list.map((t) => t.id),
+  };
 }
