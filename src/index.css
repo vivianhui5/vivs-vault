@@ -552,7 +552,7 @@ select {
 
 /* Desktop: a narrower name column (long names truncate, full name on hover) so the category sits closer. */
 @media (min-width: 761px) {
-  .tx:not(.compact) .tx-name { width: 280px; max-width: 280px; min-width: 0; padding-right: 28px; }
+  .tx:not(.compact) .tx-name { width: 340px; max-width: 340px; min-width: 0; padding-right: 28px; }
   .tx:not(.compact) .tx-name > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
