@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { PALETTE } from '../data/seed';
+import { bankColor } from '../logic/bankColor';
 import { ChevronRight } from 'lucide-react';
 import { usePlaidLink } from 'react-plaid-link';
 import type { AccountType } from '../types';
@@ -11,21 +11,6 @@ import type { Passkey } from '../api';
 import { money2, money } from '../logic/format';
 import { PageHead, Section, Stat, Chip } from '../components/ui';
 import { sum } from '../logic/selectors';
-
-/** Each bank keeps one color: a soft version of its brand color when we know it, otherwise one picked from its name. */
-const BANK_COLORS: [RegExp, string][] = [
-  [/bank of america|bofa/i, '#F4A9C8'], [/chase/i, '#8FA8E8'], [/capital one/i, '#C9B6F0'], [/schwab/i, '#7CCBD6'],
-  [/american express|amex/i, '#8EC3EC'], [/discover/i, '#F6B48F'], [/wells fargo/i, '#EAC86A'], [/citi/i, '#7FB7E6'],
-  [/fidelity/i, '#86CFB3'], [/vanguard/i, '#D49A9A'], [/marcus|goldman/i, '#B9A6E0'], [/venmo/i, '#8CC8F0'],
-  [/robinhood/i, '#A8D98C'], [/ally/i, '#C9A0DC'], [/sofi/i, '#8FC9E0'], [/apple/i, '#C9C1D3'],
-];
-function bankColor(name: string): string {
-  const known = BANK_COLORS.find(([re]) => re.test(name));
-  if (known) return known[1];
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return PALETTE[h % PALETTE.length];
-}
 
 const GROUPS: { type: AccountType; label: string }[] = [
   { type: 'checking', label: 'Cash' },
@@ -159,7 +144,7 @@ export function Accounts() {
                     <ul className="bank-tile-accts">
                       {mine.length ? mine.map((a) => (
                         <li key={a.id}>
-                          <span className="acct-mark" style={{ background: a.color }} />
+                          <span className="acct-mark" style={{ background: bankColor(a.institution) }} />
                           <span className="bank-acct-name">{a.name} <span className="muted num">··{a.mask}</span></span>
                           <span className={`num ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</span>
                         </li>
@@ -197,7 +182,7 @@ export function Accounts() {
                 {accts.map((a) => (
                   <tr key={a.id} className={a.isParent ? 'parent' : ''}>
                     <td>
-                      <span className="acct-mark" style={{ background: a.color }} />
+                      <span className="acct-mark" style={{ background: bankColor(a.institution) }} />
                       {a.name} <span className="muted num">··{a.mask}</span>
                       {a.isParent && <> <Chip tone="accent">Parents</Chip></>}
                       <div className="muted small acct-row-sub">{a.institution}</div>

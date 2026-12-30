@@ -4,6 +4,7 @@ import { accountFuture, defaultPlan, project } from '../logic/projection';
 import type { Plans, YearPoint } from '../logic/projection';
 import { money } from '../logic/format';
 import { Check, PageHead, Section, Stat } from '../components/ui';
+import { bankColor } from '../logic/bankColor';
 
 const KEY = 'vivs-vault:projection';
 interface Settings { years: number; spread: number; realDollars: boolean; plans: Plans }
@@ -93,7 +94,7 @@ export function NetWorth() {
               const p = plan(a.id);
               return (
                 <tr key={a.id}>
-                  <td><span className="acct-mark" style={{ background: a.color }} />{a.institution} {a.name}</td>
+                  <td><span className="acct-mark" style={{ background: bankColor(a.institution) }} />{a.institution} {a.name}</td>
                   <td className="num right">{money(a.balance)}</td>
                   <td className="right"><input className="num narrow-in" type="number" min={0} step={50} value={p.monthly} onChange={(e) => setPlan(a.id, { monthly: Number(e.target.value) || 0 })} /></td>
                   <td className="right"><input className="num narrow-in" type="number" min={0} max={20} step={0.5} value={+(p.rate * 100).toFixed(2)} onChange={(e) => setPlan(a.id, { rate: (Number(e.target.value) || 0) / 100 })} />%</td>
