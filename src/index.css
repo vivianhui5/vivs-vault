@@ -220,6 +220,9 @@ h4 { margin: 6px 0 -4px; }
 .bucket.sel { background: var(--accent-soft); }
 .bucket-name { font-weight: 500; font-size: 15px; }
 .bucket-top { display: flex; gap: 16px; align-items: flex-end; }
+.bucket-info { flex: 1; min-width: 0; }
+.bucket-more { align-self: flex-start; margin: -6px -8px 0 0; }
+.bucket:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .jar { position: relative; display: inline-block; flex: none; }
 .jar-icon { position: absolute; left: 0; right: 0; top: 46%; display: flex; justify-content: center; color: var(--ink); }
 .bucket-num { font-size: 22px; }
@@ -343,3 +346,24 @@ tr.b-open .tx { margin-bottom: 6px; }
 .src-bar { height: 4px; margin: 5px 0 0 30px; background: var(--line, #eee); max-width: 260px; }
 .src-bar span { display: block; height: 100%; }
 @media (max-width: 640px) { .income-src th:nth-child(4), .income-src td:nth-child(4) { display: none; } }
+
+/* Pop-up (rule editor from a transaction) */
+.modal-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(61, 50, 71, 0.28); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; overflow: auto; }
+.modal { width: min(640px, 100%); background: var(--paper); border: 1.5px solid var(--ink); box-shadow: 0 12px 40px rgba(61, 50, 71, 0.18); }
+.modal .detail { position: static; width: 100%; max-height: none; height: auto; border: 0; }
+.toast { z-index: 70; }
+
+/* Small tabs across the top for pages grouped under one sidebar tab */
+.subnav { display: flex; gap: 4px; margin: -6px 0 18px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav a { padding: 8px 12px; color: var(--muted); text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.subnav a:hover { color: var(--ink); }
+.subnav a.on { color: var(--accent-ink); border-bottom-color: var(--accent); font-weight: 500; }
+@media (max-width: 760px) { .stats .stat:nth-child(3):last-child { grid-column: 1 / -1; } }
+/* Phones: the 5 tabs fit without scrolling; the logo shrinks to its mark */
+@media (max-width: 520px) {
+  .side { justify-content: space-between; padding: 6px 8px; }
+  .side { gap: 0; }
+  .side .logo { display: none; }
+  .side a:not(.logo) { padding: 8px 6px; font-size: 13.5px; }
+}

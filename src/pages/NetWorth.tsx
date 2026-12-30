@@ -61,7 +61,6 @@ export function NetWorth() {
   const setPlan = (id: string, p: Partial<{ rate: number; monthly: number }>) => setS({ ...s, plans: { ...s.plans, [id]: { ...plan(id), ...p } } });
   const pts = project(data.accounts, Object.fromEntries(own.map((a) => [a.id, plan(a.id)])), s.years, s.spread, s.realDollars ? 0.03 : 0);
   const end = pts[pts.length - 1];
-  const at10 = pts[Math.min(10, pts.length - 1)];
   const monthly = own.reduce((t, a) => t + (a.type === 'credit' ? 0 : plan(a.id).monthly), 0);
   const growable = own.filter((a) => a.type !== 'credit' && a.type !== 'checking');
 
@@ -70,7 +69,6 @@ export function NetWorth() {
       <PageHead title="Net worth" right={<Check checked={s.realDollars} onChange={(v) => setS({ ...s, realDollars: v })} label="In today’s dollars" />} />
       <div className="stats">
         <Stat label="Today" value={money(pts[0].mid)} />
-        <Stat label={`In 10 years`} value={short(at10.mid)} sub={`${short(at10.low)} – ${short(at10.high)}`} />
         <Stat label={`In ${s.years} years`} value={short(end.mid)} sub={`${short(end.low)} – ${short(end.high)}`} />
         <Stat label="Adding / month" value={money(monthly)} />
       </div>

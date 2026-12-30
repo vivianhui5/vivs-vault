@@ -33,8 +33,7 @@ export function Savings() {
       <PageHead title="Savings" right={<button className="btn" onClick={() => setEdit(blankCategory(newId('cat'), 'saving'))}>New category</button>} />
       <div className="stats">
         <Stat label={monthName(now)} value={money(month)} tone="pos" />
-        <Stat label={String(now.getFullYear())} value={money(year)} tone="pos" />
-        <Stat label="Avg / month" value={money(year / (now.getMonth() + 1))} />
+        <Stat label={String(now.getFullYear())} value={money(year)} tone="pos" sub={`${money(year / (now.getMonth() + 1))} / month avg`} />
         <Stat label="Of take-home" value={pct(takeHome > 0 ? year / takeHome : 0)} sub={`${now.getFullYear()} savings rate`} />
       </div>
       <div className="grid2">

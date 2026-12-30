@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { Transaction } from '../types';
 import { useVault } from '../store';
 import { shortDate } from '../logic/dates';
@@ -7,6 +7,7 @@ import { CategoryPicker } from './CategoryPicker';
 import { Check, Segmented } from './ui';
 import { isParent } from '../logic/selectors';
 import { cardLabel } from './TxTable';
+import { RuleModal } from './RuleModal';
 
 export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
   // key on tx.id from the parent so drafts reset when switching rows
@@ -18,6 +19,8 @@ export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: (
   const [note, setNote] = useState(tx.note ?? '');
   const [share, setShare] = useState(tx.splitShare != null ? String(tx.splitShare) : '');
   const [tag, setTag] = useState('');
+  const [ruleFrom, setRuleFrom] = useState<Transaction | null>(null);
+  const closeRule = useCallback(() => setRuleFrom(null), []);
   const acct = data.accounts.find((a) => a.id === tx.accountId);
   const out = tx.amount < 0;
 
@@ -139,11 +142,12 @@ export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: (
         onClick={() => {
           // Keep what you just changed, so the new rule starts from it.
           if (dirty) dispatch({ type: 'updateTx', id: tx.id, patch });
-          location.hash = `#/rules?from=${tx.id}`;
+          setRuleFrom({ ...tx, ...patch });
         }}
       >
         {dirty ? 'Save & create rule from this' : 'Create rule from this'}
       </button>
+      {ruleFrom && <RuleModal tx={ruleFrom} onClose={closeRule} />}
 
       <div className="detail-foot">
         <button className="btn ghost" onClick={onClose}>Cancel</button>

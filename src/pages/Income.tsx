@@ -48,8 +48,7 @@ function Overview() {
     <>
       <div className="stats">
         <Stat label={monthName(now)} value={money(monthTotal)} />
-        <Stat label={String(now.getFullYear())} value={money(yearTotal)} />
-        <Stat label="Avg / month" value={money(yearTotal / (now.getMonth() + 1))} />
+        <Stat label={String(now.getFullYear())} value={money(yearTotal)} sub={`${money(yearTotal / (now.getMonth() + 1))} / month avg`} />
         <Stat label={`Est. taxes · ${now.getFullYear()}`} value={money(est.total)} sub={`${pct(est.gross ? est.total / est.gross : 0)} of est. gross`} />
       </div>
       <Section
@@ -116,8 +115,7 @@ function Taxes() {
       <div className="stats">
         <Stat label={`Take-home · ${now.getFullYear()}`} value={money(e.paid)} sub="paychecks deposited" />
         <Stat label="Est. gross pay" value={money(e.gross)} />
-        <Stat label="Est. taxes" value={money(e.total)} sub={`${money(e.total / 12)} / month`} />
-        <Stat label="Effective rate" value={pct(e.gross ? e.total / e.gross : 0)} sub="of gross" />
+        <Stat label="Est. taxes" value={money(e.total)} sub={`${pct(e.gross ? e.total / e.gross : 0)} of gross · ${money(e.total / 12)} / month`} />
       </div>
       <div className="grid2">
         <Section title={`Where gross pay goes · ${now.getFullYear()}`}>

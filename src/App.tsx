@@ -21,19 +21,27 @@ import { NetWorth } from './pages/NetWorth';
 import { Savings } from './pages/Savings';
 import { Subscriptions } from './pages/Subscriptions';
 
-const NAV = [
-  ['', 'Dashboard'],
-  ['transactions', 'Transactions'],
-  ['income', 'Income'],
-  ['spending', 'Spending'],
-  ['subscriptions', 'Subscriptions'],
-  ['savings', 'Savings'],
-  ['budgets', 'Budgets'],
-  ['buckets', 'Buckets'],
-  ['net-worth', 'Net worth'],
-  ['rules', 'Rules'],
-  ['accounts', 'Accounts'],
-] as const;
+/** Five tabs. Related pages sit under one tab, with small tabs across the top. */
+const GROUPS: { label: string; pages: [string, string][] }[] = [
+  { label: 'Home', pages: [['', 'Home']] },
+  { label: 'Transactions', pages: [['transactions', 'Transactions']] },
+  { label: 'Spending', pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions'], ['budgets', 'Budgets'], ['buckets', 'Buckets']] },
+  { label: 'Income', pages: [['income', 'Income'], ['savings', 'Savings']] },
+  { label: 'Accounts', pages: [['accounts', 'Accounts'], ['net-worth', 'Net worth'], ['rules', 'Rules']] },
+];
+const groupOf = (path: string) => GROUPS.find((g) => g.pages.some(([p]) => p === path)) ?? GROUPS[0];
+
+function SubNav({ path }: { path: string }) {
+  const g = groupOf(path);
+  if (g.pages.length < 2) return null;
+  return (
+    <div className="subnav" role="tablist" aria-label={g.label}>
+      {g.pages.map(([p, label]) => (
+        <a key={p} role="tab" aria-selected={p === path} href={`#/${p}`} className={p === path ? 'on' : ''}>{label}</a>
+      ))}
+    </div>
+  );
+}
 
 function useHash(): [string, URLSearchParams] {
   const read = () => window.location.hash.replace(/^#\/?/, '');
@@ -106,12 +114,12 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
       <div className="shell">
         <nav className="side">
           <a className="logo" href="#/"><span className="logo-mark" />Viv’s Vault</a>
-          {NAV.map(([p, label]) => (
-            <a key={p} href={`#/${p}`} className={path === p ? 'on' : ''}>{label}</a>
+          {GROUPS.map((g) => (
+            <a key={g.label} href={`#/${g.pages[0][0]}`} className={groupOf(path) === g ? 'on' : ''}>{g.label}</a>
           ))}
           <SideFoot onSignOut={onSignOut} />
         </nav>
-        <main className="main"><PageBoundary key={path}>{window.location.pathname === '/plaid-oauth' ? <PlaidOAuthReturn /> : <Page path={path} q={q} />}</PageBoundary></main>
+        <main className="main"><SubNav path={path} /><PageBoundary key={path}>{window.location.pathname === '/plaid-oauth' ? <PlaidOAuthReturn /> : <Page path={path} q={q} />}</PageBoundary></main>
       </div>
     </TxDrawerProvider>
   );

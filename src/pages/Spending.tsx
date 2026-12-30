@@ -30,8 +30,7 @@ export function Spending() {
         <Segmented value={span} onChange={setSpan} options={[{ value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />
       </>} />
       <div className="stats">
-        <Stat label={span === 'month' ? monthName(now) : String(now.getFullYear())} value={money(total)} />
-        <Stat label="Per day" value={money(total / days)} />
+        <Stat label={span === 'month' ? monthName(now) : String(now.getFullYear())} value={money(total)} sub={`${money(total / days)} / day`} />
         <Stat label="Top category" value={by[0]?.cat.name ?? '—'} sub={by[0] ? money(by[0].total) : undefined} />
         <Stat label="Parents" value={money(parentTotal)} sub={withParents ? 'included' : 'not included'} />
       </div>

@@ -93,9 +93,8 @@ export function Subscriptions() {
     <>
       <PageHead title="Subscriptions" />
       <div className="stats">
-        <Stat label="Per month" value={money(sum(active.map((r) => r.monthly)))} sub={`${money(sum(subs.map((r) => r.monthly)))} subscriptions`} />
+        <Stat label="Per month" value={money(sum(active.map((r) => r.monthly)))} sub={`${active.length} active · ${money(sum(subs.map((r) => r.monthly)))} subscriptions`} />
         <Stat label="Per year" value={money(sum(active.map((r) => r.yearly)))} />
-        <Stat label="Active" value={String(active.length)} />
         <Stat label="Next charge" value={nextUp ? shortDate(nextUp.next) : '—'} sub={nextUp ? `${nextUp.name} · ${money2(nextUp.amount)}` : undefined} />
       </div>
 
