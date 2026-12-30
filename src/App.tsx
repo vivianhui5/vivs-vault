@@ -21,13 +21,14 @@ import { NetWorth } from './pages/NetWorth';
 import { Savings } from './pages/Savings';
 import { Subscriptions } from './pages/Subscriptions';
 
-/** Five tabs. Related pages sit under one tab, with small tabs across the top. */
+/** Six tabs. Related pages sit under one tab, with small tabs across the top. */
 const GROUPS: { label: string; pages: [string, string][] }[] = [
   { label: 'Home', pages: [['', 'Home']] },
   { label: 'Transactions', pages: [['transactions', 'Transactions']] },
   { label: 'Spending', pages: [['spending', 'Overview'], ['subscriptions', 'Subscriptions'], ['budgets', 'Budgets'], ['buckets', 'Buckets']] },
   { label: 'Income', pages: [['income', 'Income'], ['savings', 'Savings']] },
-  { label: 'Accounts', pages: [['accounts', 'Accounts'], ['net-worth', 'Net worth'], ['rules', 'Rules']] },
+  { label: 'Rules', pages: [['rules', 'Rules']] },
+  { label: 'Accounts', pages: [['accounts', 'Accounts'], ['net-worth', 'Net worth']] },
 ];
 const groupOf = (path: string) => GROUPS.find((g) => g.pages.some(([p]) => p === path)) ?? GROUPS[0];
 

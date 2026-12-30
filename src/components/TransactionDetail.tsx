@@ -6,7 +6,8 @@ import { money2, signed } from '../logic/format';
 import { CategoryPicker } from './CategoryPicker';
 import { Check, Segmented } from './ui';
 import { isParent } from '../logic/selectors';
-import { cardLabel } from './TxTable';
+import { cardLabel, TRANSFER_COLOR } from './TxTable';
+import { CatIcon } from './CatIcon';
 import { RuleModal } from './RuleModal';
 
 export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
@@ -64,10 +65,24 @@ export function TransactionDetail({ tx, onClose }: { tx: Transaction; onClose: (
         <small className="muted mono">{tx.rawName}</small>
       </label>
 
-      <div className="field">
-        <span>Category</span>
-        <CategoryPicker categories={data.categories} value={d.categoryId} onChange={(id) => set({ categoryId: id })} newKind={tx.amount > 0 ? 'income' : 'expense'} />
-      </div>
+      {d.transfer ? (
+        <div className="field">
+          <span>Category</span>
+          <div className="transfer-note">
+            <CatIcon icon="arrow-left-right" color={TRANSFER_COLOR} size={20} />
+            <div>
+              <div>Transfer</div>
+              <div className="muted small">Money moving between your own accounts, or a card payment. It doesn’t count as spending or income, so it needs no category.</div>
+              <button type="button" className="linkish small" onClick={() => set({ transfer: false })}>Not a transfer? Pick a category</button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="field">
+          <span>Category</span>
+          <CategoryPicker categories={data.categories} value={d.categoryId} onChange={(id) => set({ categoryId: id })} newKind={tx.amount > 0 ? 'income' : 'expense'} />
+        </div>
+      )}
 
       {out && (
         <div className="field split">

@@ -7,6 +7,9 @@ import { shortDate } from '../logic/dates';
 import { signed } from '../logic/format';
 import { Chip } from './ui';
 
+/** Transfers and card payments move your own money around, so they get a quiet label instead of a category. */
+export const TRANSFER_COLOR = '#E6E1EC';
+
 export function cardLabel(acct?: { institution: string; name: string; mask: string; isParent?: boolean }): string {
   if (!acct) return '';
   if (acct.isParent) return `Parents ··${acct.mask}`;
@@ -21,7 +24,6 @@ export function TxFlags({ t }: { t: Transaction }) {
       {t.splitShare != null && <Chip>Split</Chip>}
       {t.ignoreBudget && <Chip tone="muted">No budget</Chip>}
       {t.reimbursement && <Chip>Reimb.</Chip>}
-      {t.transfer && <Chip tone="muted">Transfer</Chip>}
       {t.hidden && <Chip tone="muted">Hidden</Chip>}
       {t.tags?.map((g) => <Chip key={g}>#{g}</Chip>)}
     </>
@@ -47,7 +49,9 @@ export function TxTable({ rows, selected, onSelect, compact }: { rows: Transacti
               </td>
               {compact && <td className="tx-card">{cardLabel(acct)}</td>}
               <td className="tx-cat">
-                {cat ? <><CatIcon icon={cat.icon} color={cat.color} />{cat.name}</> : <span className="muted">Uncategorized</span>}
+                {t.transfer
+                  ? <span className="muted"><CatIcon icon="arrow-left-right" color={TRANSFER_COLOR} />Transfer</span>
+                  : cat ? <><CatIcon icon={cat.icon} color={cat.color} />{cat.name}</> : <span className="muted">Uncategorized</span>}
               </td>
               {!compact && <td className="tx-flags"><TxFlags t={t} /></td>}
               <td className={`tx-amt num ${t.amount > 0 ? 'pos' : ''}`}>

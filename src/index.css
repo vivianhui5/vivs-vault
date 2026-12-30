@@ -365,5 +365,9 @@ tr.b-open .tx { margin-bottom: 6px; }
   .side { justify-content: space-between; padding: 6px 8px; }
   .side { gap: 0; }
   .side .logo { display: none; }
-  .side a:not(.logo) { padding: 8px 6px; font-size: 13.5px; }
+  .side a:not(.logo) { padding: 8px 4px; font-size: 13px; }
 }
+
+/* Transfer: a quiet label in place of the category picker */
+.transfer-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px dashed var(--line-strong); }
+.transfer-note .linkish { margin-top: 6px; padding: 0; }
