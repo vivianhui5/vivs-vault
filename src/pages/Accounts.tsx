@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { usePlaidLink } from 'react-plaid-link';
 import type { AccountType } from '../types';
 import { useVault } from '../store';
@@ -9,6 +9,8 @@ import type { Passkey } from '../api';
 import { money2, money } from '../logic/format';
 import { PageHead, Section, Stat, Chip } from '../components/ui';
 import { sum } from '../logic/selectors';
+
+const TYPE_LABEL: Record<AccountType, string> = { checking: 'Checking', savings: 'Savings', credit: 'Credit card', investment: 'Investment' };
 
 const GROUPS: { type: AccountType; label: string }[] = [
   { type: 'checking', label: 'Cash' },
@@ -105,16 +107,15 @@ export function Accounts() {
   const own = data.accounts.filter((a) => !a.isParent);
   const assets = sum(own.filter((a) => a.balance > 0).map((a) => a.balance));
   const debts = sum(own.filter((a) => a.balance < 0).map((a) => -a.balance));
+  const [openItems, setOpenItems] = useState<Set<string>>(new Set());
+  const toggleItem = (id: string) => setOpenItems((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const lastSeen = (id: string) => data.transactions.find((t) => t.accountId === id)?.date;
 
   return (
     <>
       <PageHead title="Accounts" right={remote
-        ? <span className="head-actions">
-            <PlaidButton remote={remote} kind="investments" label="Connect investments" className="btn ghost" />
-            <PlaidButton remote={remote} label="Connect a bank" />
-          </span>
-        : <button className="btn" disabled title="Start the server to connect banks">Connect a bank</button>} />
+        ? <PlaidButton remote={remote} label="Connect an account" />
+        : <button className="btn" disabled title="Start the server to connect banks">Connect an account</button>} />
       <div className="stats">
         <Stat label="Net worth" value={money(assets - debts)} />
         <Stat label="Assets" value={money(assets)} />
@@ -125,14 +126,21 @@ export function Accounts() {
         <Section title="Bank connections" right={remote.plaidEnv === 'sandbox' ? <Chip tone="muted">Plaid sandbox · test banks</Chip> : undefined}>
           <table className="plain accts">
             <tbody>
-              {remote.items.map((it) => (
-                <tr key={it.item_id}>
-                  <td>{it.institution_name}</td>
+              {remote.items.map((it) => {
+                const mine = data.accounts.filter((a) => a.institution === it.institution_name);
+                const isOpen = openItems.has(it.item_id);
+                return (
+                <Fragment key={it.item_id}>
+                <tr className="click" onClick={() => toggleItem(it.item_id)} aria-expanded={isOpen}>
+                  <td>
+                    <ChevronRight size={14} strokeWidth={2} className={`chev ${isOpen ? 'open' : ''}`} />
+                    {it.institution_name} <span className="muted small">· {mine.length} account{mine.length === 1 ? '' : 's'}</span>
+                  </td>
                   <td className={it.status === 'ok' ? 'muted small' : 'neg small'}>
                     {it.status === 'ok' ? (it.last_synced_at ? `synced ${new Date(it.last_synced_at).toLocaleString()}` : 'not synced yet')
                       : it.status === 'reauth' ? 'needs you to sign in again' : `error: ${it.error ?? 'unknown'}`}
                   </td>
-                  <td className="right nowrap">
+                  <td className="right nowrap" onClick={(e) => e.stopPropagation()}>
                     {it.status === 'reauth' && <PlaidButton remote={remote} itemId={it.item_id} label="Fix" className="btn small" />}{' '}
                     <button className="btn ghost small danger" onClick={async () => {
                       if (!confirm(`Disconnect ${it.institution_name}? Its accounts and transactions will be deleted from Viv’s Vault.`)) return;
@@ -141,7 +149,28 @@ export function Accounts() {
                     }}>Disconnect</button>
                   </td>
                 </tr>
-              ))}
+                {isOpen && (
+                  <tr className="item-accts">
+                    <td colSpan={3}>
+                      {mine.length ? (
+                        <table className="plain">
+                          <tbody>
+                            {mine.map((a) => (
+                              <tr key={a.id}>
+                                <td><span className="acct-mark" style={{ background: a.color }} />{a.name} <span className="muted num">··{a.mask}</span>{a.isParent && <> <Chip tone="accent">Parents</Chip></>}</td>
+                                <td className="muted small">{TYPE_LABEL[a.type]}</td>
+                                <td className={`num right ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      ) : <span className="muted small">No accounts from this connection yet. Try Sync now.</span>}
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </Section>
@@ -152,32 +181,26 @@ export function Accounts() {
         if (!accts.length) return null;
         return (
           <Section key={g.type} title={g.label} right={<span className="num muted">{money2(sum(accts.filter((a) => !a.isParent).map((a) => a.balance)))}</span>}>
-            <table className="plain accts">
-              <tbody>
-                {accts.map((a) => (
-                  <tr key={a.id}>
-                    <td><span className="acct-mark" style={{ background: a.color }} />{a.institution}</td>
-                    <td>{a.name} <span className="muted num">··{a.mask}</span> {a.isParent && <Chip tone="accent">Parents · not in budgets</Chip>}</td>
-                    <td className="muted small">
-                      {g.type === 'credit' && (
-                        <label className="parent-toggle">
-                          <input type="checkbox" checked={!!a.isParent} onChange={(e) => dispatch({ type: 'updateAccount', id: a.id, patch: { isParent: e.target.checked || undefined } })} />
-                          Parents’ card
-                        </label>
-                      )}
-                      {g.type !== 'credit' && lastSeen(a.id) ? `last activity ${lastSeen(a.id)}` : ''}
-                    </td>
-                    <td className="right" style={{ width: 36 }}>
-                      <button className="icon" disabled={!remote || remote.syncing || !remote.items.length} onClick={() => remote?.sync()}
-                        title={remote ? 'Sync now' : 'Start the server to connect banks'} aria-label={`Sync ${a.institution} ${a.name}`}>
-                        <RefreshCw size={14} strokeWidth={1.8} className={remote?.syncing ? 'spin' : ''} />
-                      </button>
-                    </td>
-                    <td className={`num right ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="acct-tiles">
+              {accts.map((a) => (
+                <div key={a.id} className={`acct-tile ${a.isParent ? 'parent' : ''}`} style={{ borderTopColor: a.color }}>
+                  <div className="acct-tile-top">
+                    <span className="muted small">{a.institution}</span>
+                    {a.isParent && <Chip tone="accent">Parents</Chip>}
+                  </div>
+                  <div className="acct-tile-name">{a.name} <span className="muted num">··{a.mask}</span></div>
+                  <div className={`acct-tile-bal num ${a.balance < 0 ? 'neg' : ''}`}>{money2(a.balance)}</div>
+                  <div className="muted small acct-tile-foot">
+                    {g.type === 'credit' ? (
+                      <label className="parent-toggle">
+                        <input type="checkbox" checked={!!a.isParent} onChange={(e) => dispatch({ type: 'updateAccount', id: a.id, patch: { isParent: e.target.checked || undefined } })} />
+                        Parents’ card · not in budgets
+                      </label>
+                    ) : lastSeen(a.id) ? `Last activity ${lastSeen(a.id)}` : '\u00a0'}
+                  </div>
+                </div>
+              ))}
+            </div>
           </Section>
         );
       })}
@@ -185,8 +208,14 @@ export function Accounts() {
       {remote && !data.accounts.length && (
         <p className="muted lede">
           {remote.plaidConfigured
-            ? 'No banks yet. Use Connect a bank for Bank of America, Capital One, Marcus and Schwab (Schwab brings its brokerage and IRA balances along). Use Connect investments for a 401(k) site that only holds retirement accounts.'
-            : 'No banks yet. Add your Plaid keys to the server’s environment, restart it, then use Connect a bank.'}
+            ? 'No accounts yet. Use Connect an account for your banks, cards and brokerages like Schwab (it brings investment balances along).'
+            : 'No accounts yet. Add your Plaid keys to the server’s environment, restart it, then use Connect an account.'}
+        </p>
+      )}
+      {remote?.plaidConfigured && (
+        // Plaid hides retirement-only providers from a bank connection, so they get their own small link.
+        <p className="muted small retire-link">
+          Can’t find your 401(k) provider? <PlaidButton remote={remote} kind="investments" label="Search retirement-only providers" className="linkish small" />
         </p>
       )}
       {remote && <Passkeys />}

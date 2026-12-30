@@ -209,7 +209,8 @@ h4 { margin: 6px 0 -4px; }
 .sankey { display: block; overflow: visible; }
 .sk-label { font: 12px var(--sans); fill: var(--ink); }
 .sk-value { font: 11px var(--mono); fill: var(--muted); }
-.pie-wrap { display: grid; grid-template-columns: 280px 1fr; gap: 32px; align-items: center; }
+.pie-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.pie-wrap > .pie { width: 100%; max-width: 480px; height: auto; justify-self: center; }
 .pie-c-label { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; fill: var(--muted); }
 .pie-c-value { font: 18px var(--mono); fill: var(--ink); }
 
@@ -371,3 +372,44 @@ tr.b-open .tx { margin-bottom: 6px; }
 /* Transfer: a quiet label in place of the category picker */
 .transfer-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px dashed var(--line-strong); }
 .transfer-note .linkish { margin-top: 6px; padding: 0; }
+
+.retire-link { margin: 8px 0 24px; }
+.retire-link .linkish { padding: 0; }
+
+/* One chevron for every dropdown, kept inside the box */
+select {
+  appearance: none; -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8394' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 12px;
+  text-overflow: ellipsis;
+}
+.cpick-btn { padding-right: 10px; }
+.cpick-btn > span:not(.caret):not(.swatch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpick-btn .caret {
+  flex: none; width: 12px; height: 12px; font-size: 0; margin-left: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8394' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / 12px;
+}
+
+@media (max-width: 760px) { .pie-wrap > .pie { max-width: 300px; } }
+@media (max-width: 760px) {
+  .page-head-right { flex-wrap: wrap; gap: 10px; max-width: 100%; }
+  .page-head-right .filter-cat { flex: 1 1 100%; width: auto; }
+}
+
+/* Bank connections open to list their accounts */
+.chev { vertical-align: -2px; margin-right: 6px; color: var(--muted); transition: transform .15s; }
+.chev.open { transform: rotate(90deg); }
+.item-accts > td { padding: 0 0 10px 26px; background: transparent; }
+.item-accts table { width: 100%; }
+.item-accts td { font-size: 14px; padding-top: 6px; padding-bottom: 6px; }
+
+/* Account tiles (Cash, Savings, Credit cards, Investments) */
+.acct-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.acct-tile { background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--line-strong); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.acct-tile.parent { opacity: .85; }
+.acct-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.acct-tile-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-tile-bal { font-size: 22px; margin-top: 2px; }
+.acct-tile-foot { margin-top: 4px; }
+@media (max-width: 520px) { .acct-tiles { grid-template-columns: 1fr 1fr; gap: 8px; } .acct-tile-bal { font-size: 18px; } }

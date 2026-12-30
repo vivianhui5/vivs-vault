@@ -90,5 +90,5 @@ Within 30 minutes, open your Render link, choose **Set up Face ID**, and enter t
 
 ## 8. Connect your banks
 
-**Accounts → Connect a bank** handles Bank of America, Capital One, Marcus and Schwab. Schwab's brokerage and IRA come along with it.
-**Connect investments** is for a 401(k) site that only holds retirement accounts.
+**Accounts → Connect an account** handles Bank of America, Capital One, Marcus and Schwab. Schwab's brokerage and IRA come along with it.
+If a 401(k) site that only holds retirement accounts doesn't show up, use **Can't find your 401(k) provider?** under your accounts.
