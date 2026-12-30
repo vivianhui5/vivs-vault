@@ -138,6 +138,16 @@ export async function saveRemote(prev: VaultData, next: VaultData): Promise<void
 
   if (prev.transactions !== next.transactions) {
     const before = new Map(prev.transactions.map((t) => [t.id, t]));
+    const now = new Set(next.transactions.map((t) => t.id));
+    for (const t of next.transactions) {
+      if (!t.manual || before.has(t.id)) continue;
+      const { id, date, accountId, amount, name, categoryId, note, tags, splitShare, splitWith, ignoreBudget, reimbursement, transfer, locked } = t;
+      const body = Object.fromEntries(Object.entries({ id, date, accountId, amount, name, categoryId, note, tags, splitShare, splitWith, ignoreBudget, reimbursement, transfer, locked }).filter(([, v]) => v !== undefined));
+      jobs.push(call('/transactions', { method: 'POST', body: JSON.stringify(body) }));
+    }
+    for (const t of prev.transactions) {
+      if (t.manual && !now.has(t.id)) jobs.push(call(`/transactions/${encodeURIComponent(t.id)}`, { method: 'DELETE' }));
+    }
     const changes: { id: string; patch: Record<string, unknown> }[] = [];
     for (const t of next.transactions) {
       const old = before.get(t.id);

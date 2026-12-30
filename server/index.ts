@@ -9,7 +9,7 @@ import { audit, clientIp, csrfGuard, currentSession, enroll, login, logout, owne
 import { newSetupCode, sha256 } from './crypto';
 import { authenticationOptions, passkeyCount, registrationOptions, savePasskey, verifyRegistration } from './passkeys';
 import { exchange, linkToken, removeItem, syncItem } from './plaid';
-import { STATE_KEYS, cleanTxPatch, patchTransactions, putState, validState, vault } from './state';
+import { STATE_KEYS, MANUAL_ID, addManualTx, cleanManualTx, cleanTxPatch, patchTransactions, putState, validState, vault } from './state';
 import type { StateKey } from './state';
 
 const db = await openDb();
@@ -162,6 +162,23 @@ api.patch('/transactions', async (c) => {
     items.push({ id: x.id, patch });
   }
   await patchTransactions(db, items);
+  return c.json({ ok: true });
+});
+
+api.post('/transactions', async (c) => {
+  const t = cleanManualTx(await c.req.json().catch(() => null));
+  if (!t) return c.json({ error: 'Invalid transaction' }, 400);
+  const [dupe] = await db.query('select id from transactions where id = $1', [t.id]);
+  if (dupe) return c.json({ ok: true });
+  if (!(await addManualTx(db, t))) return c.json({ error: 'Unknown account' }, 400);
+  return c.json({ ok: true });
+});
+
+// Only transactions you added by hand can be deleted; bank ones you hide instead.
+api.delete('/transactions/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!MANUAL_ID.test(id)) return c.json({ error: 'Only transactions you added can be deleted' }, 400);
+  await db.query('delete from transactions where id = $1', [id]);
   return c.json({ ok: true });
 });
 

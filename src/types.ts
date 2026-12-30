@@ -59,6 +59,8 @@ export interface Transaction {
   transfer?: boolean;
   hidden?: boolean;
   pending?: boolean;
+  /** Added by hand (cash, Venmo balance…), not synced from a bank. Only these can be deleted. */
+  manual?: boolean;
   note?: string;
   tags?: string[];
   /** Fields you edited by hand. Rules never overwrite these. */

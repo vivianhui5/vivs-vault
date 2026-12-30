@@ -6,6 +6,8 @@ import { TxTable } from '../components/TxTable';
 import { TransactionDetail } from '../components/TransactionDetail';
 import { CategoryPicker } from '../components/CategoryPicker';
 import { iso, today } from '../logic/dates';
+import { AddTxModal } from '../components/AddTxModal';
+import { Plus } from 'lucide-react';
 
 type TxType = '' | 'spending' | 'income' | 'refund' | 'transfer' | 'split' | 'ignored' | 'hidden';
 type DateRange = '' | 'month' | 'last-month' | '3m' | 'year' | 'custom';
@@ -54,6 +56,7 @@ export function Transactions() {
   const [to, setTo] = useState('');
   const [sel, setSel] = useState<string | null>(null);
   const [limit, setLimit] = useState(150);
+  const [adding, setAdding] = useState(false);
 
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -76,7 +79,11 @@ export function Transactions() {
 
   return (
     <>
-      <PageHead title="Transactions" right={<span className="muted num">{rows.length} shown</span>} />
+      <PageHead title="Transactions" right={<>
+        <span className="muted num">{rows.length} shown</span>
+        <button className="btn" onClick={() => setAdding(true)}><Plus size={15} /> Add transaction</button>
+      </>} />
+      {adding && <AddTxModal onClose={() => setAdding(false)} onAdded={(id) => { clear(); setSel(id); }} />}
       <input className="search tx-search" placeholder="Search merchant, note or #tag" value={q} onChange={(e) => { setQ(e.target.value); setLimit(150); }} />
       <div className="toolbar">
         <div className="filter-cat">

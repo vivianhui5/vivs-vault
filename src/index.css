@@ -427,3 +427,13 @@ select {
 .trend-bar.on rect:not([fill='transparent']) { stroke: var(--accent-ink); stroke-width: 1.5; }
 .trend-key { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .trend-key i { display: inline-block; width: 10px; height: 10px; margin-left: 6px; }
+
+.cat-table tr.hot td { background: var(--accent-soft); }
+
+.add-tx { padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+.add-tx .detail-foot { position: static; margin: 4px -16px -18px; }
+.add-tx-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cat-table tr.sel td { background: var(--accent-soft); font-weight: 500; }
+.section-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.more-toggle { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; text-align: left; }
+.more-toggle .chev { margin-right: 0; }

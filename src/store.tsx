@@ -7,6 +7,8 @@ import { applyRules } from './logic/rules';
 
 type Action =
   | { type: 'updateTx'; id: string; patch: Partial<Transaction> }
+  | { type: 'addTx'; tx: Transaction; account?: Account }
+  | { type: 'removeTx'; id: string }
   | { type: 'setPrefs'; patch: Partial<Prefs> }
   | { type: 'saveCategory'; cat: Category }
   | { type: 'deleteCategory'; id: string }
@@ -33,6 +35,13 @@ function reducer(s: VaultData, a: Action): VaultData {
           return { ...t, ...a.patch, locked: [...locked] };
         }),
       };
+    case 'addTx': {
+      const accounts = a.account && !s.accounts.some((x) => x.id === a.account!.id) ? [...s.accounts, a.account] : s.accounts;
+      const transactions = [a.tx, ...s.transactions].sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0));
+      return { ...s, accounts, transactions };
+    }
+    case 'removeTx':
+      return { ...s, transactions: s.transactions.filter((t) => t.id !== a.id || !t.manual) };
     case 'saveCategory': {
       const exists = s.categories.some((c) => c.id === a.cat.id);
       return { ...s, categories: exists ? s.categories.map((c) => (c.id === a.cat.id ? a.cat : c)) : [...s.categories, a.cat] };

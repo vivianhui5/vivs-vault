@@ -110,3 +110,35 @@ export function validState(key: StateKey, v: unknown): boolean {
   const h = p.hiddenRecurring;
   return h === undefined || (Array.isArray(h) && h.length <= 1000 && h.every((x) => typeof x === 'string' && x.length <= 120));
 }
+
+/* ---------- transactions you add by hand (cash, Venmo balance…) ---------- */
+
+export const MANUAL_ID = /^manual-[a-z0-9-]{4,40}$/;
+export const CASH_ACCOUNT = 'manual-cash';
+
+export function cleanManualTx(b: unknown) {
+  const x = b as Record<string, unknown> | null;
+  if (!x || typeof x !== 'object') return null;
+  const { id, date, accountId, amount, ...rest } = x;
+  if (typeof id !== 'string' || !MANUAL_ID.test(id)) return null;
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return null;
+  if (typeof accountId !== 'string' || accountId.length > 100) return null;
+  if (!num(amount) || amount === 0) return null;
+  const data = cleanTxPatch(rest);
+  if (!data || typeof data.name !== 'string' || !data.name.trim()) return null;
+  return { id, date, accountId, amount: Math.round((amount as number) * 100) / 100, data };
+}
+
+export async function addManualTx(db: Db, t: NonNullable<ReturnType<typeof cleanManualTx>>) {
+  if (t.accountId === CASH_ACCOUNT) {
+    await db.query(
+      `insert into accounts (id, item_id, institution, name, mask, type, balance, color)
+       values ($1, null, 'Cash', 'Cash', '', 'checking', 0, '#B9D7A8') on conflict (id) do nothing`, [CASH_ACCOUNT]);
+  }
+  const [acct] = await db.query('select id from accounts where id = $1', [t.accountId]);
+  if (!acct) return false;
+  await db.query(
+    `insert into transactions (id, account_id, date, raw_name, amount, pending, data) values ($1, $2, $3, $4, $5, false, $6)`,
+    [t.id, t.accountId, t.date, t.data.name, t.amount, JSON.stringify({ ...t.data, manual: true })]);
+  return true;
+}
