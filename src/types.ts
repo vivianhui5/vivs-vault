@@ -104,6 +104,8 @@ export interface Rule {
 export interface Prefs {
   /** Recurring charges you marked "not a subscription" (by merchant key). */
   hiddenRecurring?: string[];
+  /** Recurring charges you marked cancelled: merchant key → date of the last charge then. A newer charge brings it back. */
+  cancelledRecurring?: Record<string, string>;
 }
 
 export interface VaultData {

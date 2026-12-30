@@ -26,7 +26,10 @@ export function Subscriptions() {
   const now = today();
   const all = findRecurring(data.transactions, data.categories, data.accounts, now);
   const hidden = new Set(data.prefs?.hiddenRecurring ?? []);
-  const visible = all.filter((r) => !hidden.has(r.key));
+  const cancelled = data.prefs?.cancelledRecurring ?? {};
+  // Marked cancelled counts as stopped until a newer charge shows up.
+  const isCancelled = (r: Recurring) => !!cancelled[r.key] && r.last <= cancelled[r.key];
+  const visible = all.filter((r) => !hidden.has(r.key)).map((r) => (isCancelled(r) ? { ...r, stopped: true } : r));
   const active = visible.filter((r) => !r.stopped);
   const subs = active.filter((r) => r.isSubscription);
   const bills = active.filter((r) => !r.isSubscription);
@@ -38,6 +41,11 @@ export function Subscriptions() {
     const next = new Set(hidden);
     if (on) next.add(key); else next.delete(key);
     dispatch({ type: 'setPrefs', patch: { hiddenRecurring: [...next] } });
+  };
+  const setCancelled = (r: Recurring, on: boolean) => {
+    const next = { ...cancelled };
+    if (on) next[r.key] = r.last; else delete next[r.key];
+    dispatch({ type: 'setPrefs', patch: { cancelledRecurring: next } });
   };
   const cat = (id: string | null) => data.categories.find((c) => c.id === id);
   const card = (id: string) => {
@@ -64,7 +72,7 @@ export function Subscriptions() {
                 <td className="muted small sub-card">{card(r.accountId)}</td>
                 <td className="num right">{money2(r.amount)}</td>
                 <td className="muted small right sub-next">
-                  {r.stopped ? `last ${shortDate(r.last)}` : <span title={`Next charge ${shortDate(r.next)}`}><span className="sub-date">{shortDate(r.next)} · </span>{due(r.next, now)}</span>}
+                  {r.stopped ? `${isCancelled(r) ? 'cancelled · ' : ''}last ${shortDate(r.last)}` : <span title={`Next charge ${shortDate(r.next)}`}><span className="sub-date">{shortDate(r.next)} · </span>{due(r.next, now)}</span>}
                 </td>
                 <td className="tx-edit">
                   <button className="edit-btn" aria-label={isHidden ? `Show ${r.name} again` : `${r.name} isn’t a subscription`}
@@ -77,7 +85,12 @@ export function Subscriptions() {
               {isOpen && (
                 <tr className="b-open">
                   <td colSpan={6}>
-                    <p className="muted small sub-sum">{money2(r.monthly)} a month · {money(r.yearly)} a year</p>
+                    <div className="sub-open-head">
+                      <p className="muted small sub-sum">{money2(r.monthly)} a month · {money(r.yearly)} a year</p>
+                      {isCancelled(r)
+                        ? <button className="btn ghost small" onClick={() => setCancelled(r, false)}>Not cancelled</button>
+                        : !r.stopped && <button className="btn ghost small" onClick={() => setCancelled(r, true)}>Mark as cancelled</button>}
+                    </div>
                     <TxTable rows={txs} compact />
                   </td>
                 </tr>
@@ -101,10 +114,10 @@ export function Subscriptions() {
       {!all.length && <p className="muted lede">No repeating charges yet. Once a merchant charges you on a schedule two or more times, it shows up here.</p>}
       {subs.length > 0 && <Section title="Subscriptions">{table(subs)}</Section>}
       {bills.length > 0 && <Section title="Bills & other recurring">{table(bills)}</Section>}
-      {stopped.length > 0 && <Section title="Stopped" right={<span className="muted small">no charge since it was due</span>}>{table(stopped, true)}</Section>}
+      {stopped.length > 0 && <Section title="Stopped" right={<span className="muted small">cancelled, or no charge since it was due</span>}>{table(stopped, true)}</Section>}
 
       <p className="muted small lede">
-        Found automatically from charges that repeat on a schedule at a steady price, plus anything you tag #subscription or put in Subscriptions. Tap ✕ on anything that isn’t one.
+        Found automatically from charges that repeat on a schedule at a steady price, plus anything you tag #subscription or put in Subscriptions. Open one to mark it cancelled; a new charge brings it back. Tap ✕ on anything that isn’t one.
         {hiddenList.length > 0 && <> <button className="linkish" onClick={() => setShowHidden(!showHidden)}>{showHidden ? 'Hide' : 'Show'} {hiddenList.length} hidden</button></>}
       </p>
       {showHidden && hiddenList.length > 0 && <Section title="Hidden">{table(hiddenList, true)}</Section>}

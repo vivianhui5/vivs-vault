@@ -106,9 +106,13 @@ export function validState(key: StateKey, v: unknown): boolean {
   // prefs: only known keys, with sane sizes.
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const p = v as Record<string, unknown>;
-  if (Object.keys(p).some((k) => k !== 'hiddenRecurring')) return false;
+  if (Object.keys(p).some((k) => k !== 'hiddenRecurring' && k !== 'cancelledRecurring')) return false;
   const h = p.hiddenRecurring;
-  return h === undefined || (Array.isArray(h) && h.length <= 1000 && h.every((x) => typeof x === 'string' && x.length <= 120));
+  const hiddenOk = h === undefined || (Array.isArray(h) && h.length <= 1000 && h.every((x) => typeof x === 'string' && x.length <= 120));
+  const c = p.cancelledRecurring;
+  const cancelledOk = c === undefined || (!!c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).length <= 1000
+    && Object.entries(c).every(([k, d]) => k.length <= 120 && typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)));
+  return hiddenOk && cancelledOk;
 }
 
 /* ---------- transactions you add by hand (cash, Venmo balance…) ---------- */

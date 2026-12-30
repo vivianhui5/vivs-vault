@@ -552,7 +552,7 @@ select {
 
 /* Desktop: a narrower name column (long names truncate, full name on hover) so the category sits closer. */
 @media (min-width: 761px) {
-  .tx:not(.compact) .tx-name { width: 230px; max-width: 230px; min-width: 0; padding-right: 28px; }
+  .tx:not(.compact) .tx-name { width: 280px; max-width: 280px; min-width: 0; padding-right: 28px; }
   .tx:not(.compact) .tx-name > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
@@ -562,3 +562,6 @@ select {
 
 /* Rows: the icon and name share one span, so give the icon its own space. */
 .cpick.inline .cpick-btn > span > .cat-icon { margin-right: 9px; }
+
+.sub-open-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.sub-open-head .sub-sum { margin: 0; }
