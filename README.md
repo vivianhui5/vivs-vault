@@ -1,7 +1,6 @@
 # ✦ Viv's Vault
 
-A personal budget tracker: one place to see where my money comes from and where it goes.
-It's built for one person (me), and it's locked behind a password plus Face ID / Touch ID.
+personal budget tracker – locked behind a password plus Face ID / Touch ID.
 
 > Screenshots use made-up sample data.
 
